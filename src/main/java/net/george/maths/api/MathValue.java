@@ -1,0 +1,69 @@
+package net.george.maths.api;
+
+import net.george.maths.api.basic.Expression;
+import net.george.maths.api.basic.InfinityExpression;
+import net.george.maths.api.utils.ComparisonResult;
+import net.george.maths.api.utils.Fraction;
+import net.george.maths.api.value.IntegerValue;
+import net.george.maths.api.value.NaturalValue;
+import net.george.maths.api.value.RationalValue;
+import org.jetbrains.annotations.NotNull;
+
+import java.math.BigInteger;
+
+public interface MathValue<T> extends Expression {
+    MathValue<BigInteger> ZERO = NaturalValue.of(BigInteger.ZERO);
+    MathValue<BigInteger> ONE = NaturalValue.of(BigInteger.ONE);
+    MathValue<BigInteger> NEGATIVE_ONE = IntegerValue.of(-1);
+
+    static MathValue<?> wrap(long value) {
+        return wrap(Fraction.of(value, 1));
+    }
+
+    static MathValue<?> wrap(@NotNull Fraction fraction) {
+        return wrap(fraction.getNumerator(), fraction.getDenominator());
+    }
+
+    static MathValue<?> wrap(@NotNull BigInteger numerator, @NotNull BigInteger denominator) {
+        if (denominator.equals(BigInteger.ONE)) {
+            return switch (numerator.signum()) {
+                case 1 -> NaturalValue.of(numerator);
+                case 0 -> ZERO;
+                case -1 -> IntegerValue.of(numerator);
+                default -> throw new IllegalStateException("Unexpected value: " + numerator.signum());
+            };
+        } else {
+            return RationalValue.of(numerator, denominator);
+        }
+    }
+
+    @Override
+    @NotNull
+    default Expression reciprocal() {
+        return wrap(this.getFraction().reciprocal());
+    }
+
+    T getValue();
+
+    @Override
+    @NotNull
+    MathValue<?> negate();
+
+    Fraction getFraction();
+
+    boolean isOne();
+
+    @Override
+    default ComparisonResult compareTo(Context context, ArithmeticExpression other) {
+        if (other instanceof MathValue<?> mathValue) {
+            return ComparisonResult.fromComparable(this.getFraction().compareTo(mathValue.getFraction()));
+        } else if (other instanceof InfinityExpression infinity) {
+            return infinity.isPositive() ? ComparisonResult.LESS : ComparisonResult.GREATER;
+        }
+        ArithmeticExpression evaluated = other.evaluate(context);
+        if (evaluated == other) {
+            return ComparisonResult.UNKNOWN;
+        }
+        return this.compareTo(context, evaluated);
+    }
+}

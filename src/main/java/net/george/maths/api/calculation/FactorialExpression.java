@@ -1,0 +1,88 @@
+package net.george.maths.api.calculation;
+
+import net.george.maths.api.*;
+import net.george.maths.api.basic.Expression;
+import net.george.maths.api.basic.ReciprocalExpression;
+import net.george.maths.api.sign.Sign;
+import net.george.maths.api.value.IntegerValue;
+import org.jetbrains.annotations.NotNull;
+
+import java.math.BigInteger;
+import java.util.Objects;
+
+public class FactorialExpression implements AlgebraicCalculation {
+    private final IntegerValue value;
+
+    private FactorialExpression(@NotNull IntegerValue value) {
+        if (value.getValue().intValueExact() > Config.maxFactorialArgument) {
+            throw new IllegalArgumentException("The argument of a factorial calculation is too big!");
+        }
+        if (value.getValue().signum() < 0) {
+            throw new ArithmeticException("Factorial of a negative integer is undefined!");
+        }
+        this.value = value;
+    }
+
+    @NotNull
+    public static FactorialExpression of(@NotNull IntegerValue value) {
+        return new FactorialExpression(value);
+    }
+
+    @Override
+    @NotNull
+    public Expression evaluate(@NotNull Context context) {
+        BigInteger result = BigInteger.ONE;
+        for (int i = 2; i <= this.value.getValue().intValueExact(); i++) {
+            result = result.multiply(BigInteger.valueOf(i));
+        }
+        return MathValue.wrap(result, BigInteger.ONE);
+    }
+
+    @Override
+    @NotNull
+    public Expression simplify() {
+        return this;
+    }
+
+    @Override
+    @NotNull
+    public Expression negate() {
+        return MultiplyExpression.of(MathValue.NEGATIVE_ONE, this);
+    }
+
+    @Override
+    @NotNull
+    public Expression reciprocal() {
+        return ReciprocalExpression.of(this);
+    }
+
+    @Override
+    @NotNull
+    public Sign getSign() {
+        return Sign.POSITIVE;
+    }
+
+    @Override
+    public boolean containsAlgebra() {
+        return false;
+    }
+
+    @Override
+    public boolean equals(Object object) {
+        if (object == null || this.getClass() != object.getClass()) {
+            return false;
+        }
+        FactorialExpression that = (FactorialExpression) object;
+        return Objects.equals(this.value, that.value);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(this.value);
+    }
+
+    @Override
+    public String toString() {
+        return this.value + "!";
+    }
+}

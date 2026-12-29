@@ -5,6 +5,7 @@ import net.george.maths.api.Context;
 import net.george.maths.api.MathValue;
 import net.george.maths.api.basic.Expression;
 import net.george.maths.api.basic.ReciprocalExpression;
+import net.george.maths.api.feature.UnsupportedInEquation;
 import net.george.maths.api.sign.Sign;
 import net.george.maths.api.utils.ExpressionValidator;
 import net.george.maths.api.value.IntegerValue;
@@ -12,7 +13,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
-public class CombinationExpression implements AlgebraicCalculation {
+public class CombinationExpression implements AlgebraicCalculation, UnsupportedInEquation {
     private final IntegerValue n;
     private final IntegerValue k;
 
@@ -56,6 +57,12 @@ public class CombinationExpression implements AlgebraicCalculation {
 
     @Override
     @NotNull
+    public Expression expand() {
+        return this;
+    }
+
+    @Override
+    @NotNull
     public Expression negate() {
         return MultiplyExpression.of(MathValue.NEGATIVE_ONE, this);
     }
@@ -92,6 +99,7 @@ public class CombinationExpression implements AlgebraicCalculation {
     }
 
     @Override
+    @NotNull
     public String toString() {
         return "C(" + this.n + ", " + this.k + ")";
     }

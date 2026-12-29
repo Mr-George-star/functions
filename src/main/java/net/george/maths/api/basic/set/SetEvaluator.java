@@ -5,6 +5,7 @@ import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.george.maths.api.ArithmeticExpression;
 import net.george.maths.api.Context;
 import net.george.maths.api.utils.ComparisonResult;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
 
@@ -12,7 +13,8 @@ public final class SetEvaluator {
     private SetEvaluator() {
     }
 
-    public static MathSet union(Context context, List<MathSet> sets) {
+    @NotNull
+    public static MathSet union(@NotNull Context context, @NotNull List<MathSet> sets) {
         if (sets.isEmpty()) {
             throw new IllegalArgumentException("Cannot union an empty list");
         }
@@ -105,7 +107,8 @@ public final class SetEvaluator {
         }
     }
 
-    public static MathSet intersect(Context context, List<MathSet> sets) {
+    @NotNull
+    public static MathSet intersect(@NotNull Context context, @NotNull List<MathSet> sets) {
         if (sets.isEmpty()) {
             throw new IllegalArgumentException("Cannot intersect an empty list");
         }
@@ -187,7 +190,8 @@ public final class SetEvaluator {
         }
     }
 
-    public static MathSet subtract(Context context, List<MathSet> sets) {
+    @NotNull
+    public static MathSet subtract(@NotNull Context context, @NotNull List<MathSet> sets) {
         if (sets.isEmpty()) {
             throw new IllegalArgumentException("Cannot subtract an empty list");
         }

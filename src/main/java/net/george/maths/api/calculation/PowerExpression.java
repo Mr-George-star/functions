@@ -1,8 +1,11 @@
 package net.george.maths.api.calculation;
 
+import com.google.common.base.Preconditions;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectSet;
+import it.unimi.dsi.fastutil.objects.ObjectSets;
 import net.george.maths.api.*;
-import net.george.maths.api.basic.Expression;
-import net.george.maths.api.basic.ReciprocalExpression;
+import net.george.maths.api.basic.*;
 import net.george.maths.api.calculation.evaluator.EvaluationContext;
 import net.george.maths.api.calculation.evaluator.Evaluator;
 import net.george.maths.api.calculation.evaluator.Evaluators;
@@ -10,22 +13,84 @@ import net.george.maths.api.calculation.evaluator.PowerEvaluator;
 import net.george.maths.api.sign.Sign;
 import net.george.maths.api.sign.SignEvaluator;
 import net.george.maths.api.utils.Fraction;
-import net.george.maths.api.basic.AbsExpression;
+import net.george.maths.api.utils.PowerPair;
 import net.george.maths.api.value.IntegerValue;
 import net.george.maths.api.value.RationalValue;
+import net.george.maths.api.value.symbol.SymbolValue;
 import org.jetbrains.annotations.NotNull;
 
 import java.math.BigInteger;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
-public class PowerExpression implements DelegatedCalculation {
+@SuppressWarnings("OptionalUsedAsFieldOrParameterType")
+public class PowerExpression implements DelegatedCalculation<PowerExpression, Evaluator<PowerExpression>>, Monomial {
     private final Expression base;
     private final Expression exponent;
+    private final Optional<MathValue<?>> coefficient;
+    private final Optional<ObjectSet<PowerPair>> powerSet;
 
     private PowerExpression(@NotNull Expression base, @NotNull Expression exponent) {
         this.base = base;
         this.exponent = exponent;
+
+        if (exponent instanceof IntegerValue integer) {
+            PowerEvaluator.checkExponent(integer);
+            if (integer.isZero()) {
+                if (base.isZero()) {
+                    throw new ArithmeticException("0^0 is undefined");
+                }
+                this.coefficient = Optional.of(MathValue.ONE);
+                this.powerSet = Optional.of(ObjectSets.emptySet());
+            } else if (integer.getSign().isDefinitelyNegative()) {
+                this.coefficient = Optional.empty();
+                this.powerSet = Optional.empty();
+            } else if (base instanceof MathValue<?> value) {
+                Expression result = PowerEvaluator.evaluate(Context.create(), value, integer);
+                Preconditions.checkState(result instanceof MathValue<?>, "The result must be a MathValue");
+                this.coefficient = Optional.of((MathValue<?>) result);
+                this.powerSet = Optional.of(ObjectSets.emptySet());
+            } else if (base instanceof SymbolValue symbol) {
+                this.coefficient = Optional.of(MathValue.ONE);
+                this.powerSet = Optional.of(ObjectSets.singleton(PowerPair.of(symbol, integer.getValue().intValueExact())));
+            } else if (base instanceof MultiplyExpression multiply) {
+                Expression simplified = multiply.simplify();
+                if (simplified instanceof MathValue<?> value) {
+                    Expression result = PowerEvaluator.evaluate(Context.create(), value, integer);
+                    Preconditions.checkState(result instanceof MathValue<?>, "The result must be a MathValue");
+                    this.coefficient = Optional.of((MathValue<?>) result);
+                    this.powerSet = Optional.of(ObjectSets.emptySet());
+                } else if (simplified instanceof Monomial monomial) {
+                    AtomicReference<Optional<MathValue<?>>> finalCoefficient = new AtomicReference<>(Optional.empty());
+                    AtomicReference<Optional<ObjectSet<PowerPair>>> finalPowerSet = new AtomicReference<>(Optional.empty());
+                    monomial.ifMonomialized(resolved -> {
+                        Expression coefficient = PowerEvaluator.evaluate(Context.create(), resolved.getCoefficient().orElseThrow(), integer);
+                        Preconditions.checkState(coefficient instanceof MathValue<?>, "The coefficient must be a MathValue");
+
+                        int intExponent = integer.getValue().intValueExact();
+                        ObjectSet<PowerPair> powers = new ObjectOpenHashSet<>();
+                        for (PowerPair pair : resolved.getPowers().orElseThrow()) {
+                            powers.add(PowerPair.of(pair.getBase(), Math.multiplyExact(pair.getExponent(), intExponent)));
+                        }
+                        finalCoefficient.set(Optional.of((MathValue<?>) coefficient));
+                        finalPowerSet.set(Optional.of(powers));
+                    }, unresolved -> {});
+                    this.coefficient = finalCoefficient.get();
+                    this.powerSet = finalPowerSet.get();
+                } else {
+                    this.coefficient = Optional.empty();
+                    this.powerSet = Optional.empty();
+                }
+            } else {
+                this.coefficient = Optional.empty();
+                this.powerSet = Optional.empty();
+            }
+        } else {
+            this.coefficient = Optional.empty();
+            this.powerSet = Optional.empty();
+        }
     }
 
     @NotNull
@@ -43,8 +108,8 @@ public class PowerExpression implements DelegatedCalculation {
         return this.exponent;
     }
 
-    @NotNull
     @Override
+    @NotNull
     public Expression then(@NotNull Context context, @NotNull Expression evaluated) {
         if (evaluated instanceof PowerExpression power) {
             return simplify(power);
@@ -53,14 +118,14 @@ public class PowerExpression implements DelegatedCalculation {
         }
     }
 
-    @NotNull
     @Override
-    public Evaluator getEvaluator() {
+    @NotNull
+    public Evaluator<PowerExpression> getEvaluator() {
         return Evaluators.POWER;
     }
 
-    @NotNull
     @Override
+    @NotNull
     public EvaluationContext createContext(@NotNull Context context) {
         return EvaluationContext.wrap(context, List.of(this.base, this.exponent));
     }
@@ -113,6 +178,28 @@ public class PowerExpression implements DelegatedCalculation {
 
     @Override
     @NotNull
+    public Expression expand() {
+        Expression simplifiedBase = this.base.expand().simplify();
+        Expression simplifiedExponent = this.exponent.expand().simplify();
+        if (simplifiedExponent instanceof IntegerValue integer && integer.getSign().isDefinitelyPositive()) {
+            PowerEvaluator.checkExponent(integer);
+            Expression result = MathValue.ONE;
+            for (int i = 0; i < integer.getValue().intValueExact(); i++) {
+                result = MultiplyExpression.of(result, simplifiedBase).expand();
+            }
+            return result.simplify();
+        } else if (simplifiedExponent.isZero()) {
+            if (simplifiedBase.isZero()) {
+                throw new ArithmeticException("0^0 is undefined");
+            }
+            return MathValue.ONE;
+        } else {
+            return this;
+        }
+    }
+
+    @Override
+    @NotNull
     public Expression reciprocal() {
         return ReciprocalExpression.of(this);
     }
@@ -132,6 +219,18 @@ public class PowerExpression implements DelegatedCalculation {
     @Override
     public boolean containsAlgebra() {
         return this.base instanceof AlgebraContainer || this.exponent instanceof AlgebraContainer;
+    }
+
+    @Override
+    @NotNull
+    public Optional<MathValue<?>> getCoefficient() {
+        return this.coefficient;
+    }
+
+    @Override
+    @NotNull
+    public Optional<ObjectSet<PowerPair>> getPowers() {
+        return this.powerSet;
     }
 
     @NotNull
@@ -224,6 +323,7 @@ public class PowerExpression implements DelegatedCalculation {
     }
 
     @Override
+    @NotNull
     public String toString() {
         if (this.exponent instanceof MathValue<?> value && value.isOne()) {
             return "Power[" + this.base + ']';

@@ -4,6 +4,7 @@ import net.george.maths.api.ArithmeticExpression;
 import net.george.maths.api.Context;
 import net.george.maths.api.basic.InfinityExpression;
 import net.george.maths.api.utils.ComparisonResult;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.HashSet;
 import java.util.Objects;
@@ -15,7 +16,10 @@ public final class Interval implements MathSet {
     private final Bound upperBound;
     private final Predicate<Context> isEmpty;
 
-    private Interval(ArithmeticExpression lowerBound, ArithmeticExpression upperBound, BoundType lowerBoundType, BoundType upperBoundType) {
+    private Interval(@NotNull ArithmeticExpression lowerBound,
+                     @NotNull ArithmeticExpression upperBound,
+                     @NotNull BoundType lowerBoundType,
+                     @NotNull BoundType upperBoundType) {
         if (lowerBound instanceof InfinityExpression infinity && (infinity.isPositive() || lowerBoundType != BoundType.EXCLUSIVE)) {
             throw new IllegalArgumentException("Invalid lower bound");
         }
@@ -37,26 +41,32 @@ public final class Interval implements MathSet {
         };
     }
 
-    public static Interval of(ArithmeticExpression lowerBound, ArithmeticExpression upperBound, BoundType lowerBoundType, BoundType upperBoundType) {
+    @NotNull
+    public static Interval of(@NotNull ArithmeticExpression lowerBound,
+                              @NotNull ArithmeticExpression upperBound,
+                              @NotNull BoundType lowerBoundType,
+                              @NotNull BoundType upperBoundType) {
         return new Interval(lowerBound, upperBound, lowerBoundType, upperBoundType);
     }
 
-    private static void validateIntervalBounds(Context context, Interval interval) {
+    private static void validateIntervalBounds(@NotNull Context context, @NotNull Interval interval) {
         ComparisonResult result = interval.lowerBound.getBound().compareTo(context, interval.upperBound.getBound());
         if (!(result == ComparisonResult.LESS || result == ComparisonResult.EQUAL)) {
             throw new IllegalStateException("The lower bound should be lesser than the upper bound");
         }
     }
 
+    @NotNull
     public Bound getLowerBound() {
         return this.lowerBound;
     }
 
+    @NotNull
     public Bound getUpperBound() {
         return this.upperBound;
     }
 
-    boolean canAggregate(Context context, Interval other) {
+    boolean canAggregate(@NotNull Context context, @NotNull Interval other) {
         validateIntervalBounds(context, this);
         validateIntervalBounds(context, other);
         ComparisonResult result = this.upperBound.getBound().compareTo(context, other.lowerBound.getBound());
@@ -74,7 +84,8 @@ public final class Interval implements MathSet {
                 upperResult == ComparisonResult.GREATER;
     }
 
-    Interval merge(Context context, Interval other) {
+    @NotNull
+    Interval merge(@NotNull Context context, @NotNull Interval other) {
         validateIntervalBounds(context, this);
         validateIntervalBounds(context, other);
         Bound lower = this.lowerBound.mergeForUnion(context, other.lowerBound);
@@ -82,7 +93,8 @@ public final class Interval implements MathSet {
         return new Interval(lower.getBound(), upper.getBound(), lower.getType(), upper.getType());
     }
 
-    MathSet intersect(Context context, Interval other) {
+    @NotNull
+    MathSet intersect(@NotNull Context context, @NotNull Interval other) {
         validateIntervalBounds(context, this);
         validateIntervalBounds(context, other);
         try {
@@ -105,7 +117,8 @@ public final class Interval implements MathSet {
         }
     }
 
-    MathSet subtract(Context context, Interval other) {
+    @NotNull
+    MathSet subtract(@NotNull Context context, @NotNull Interval other) {
         validateIntervalBounds(context, this);
         validateIntervalBounds(context, other);
         if (isEmptyInterval(context, this)) {
@@ -219,20 +232,20 @@ public final class Interval implements MathSet {
         };
     }
 
-    private static boolean isEmptyInterval(Context context, Interval interval) {
+    private static boolean isEmptyInterval(@NotNull Context context, @NotNull Interval interval) {
         ComparisonResult result = interval.lowerBound.getBound().compareTo(context, interval.upperBound.getBound());
         return result == ComparisonResult.EQUAL
                 && (interval.lowerBound.getType() == BoundType.EXCLUSIVE || interval.upperBound.getType() == BoundType.EXCLUSIVE);
     }
 
     @Override
-    public boolean contains(Context context, ArithmeticExpression element) {
+    public boolean contains(@NotNull Context context, @NotNull ArithmeticExpression element) {
         ArithmeticExpression evaluated = element.evaluate(context);
         return this.lowerBound.isInBound(context, evaluated) && this.upperBound.isInBound(context, evaluated);
     }
 
     @Override
-    public boolean isEmpty(Context context) {
+    public boolean isEmpty(@NotNull Context context) {
         return this.isEmpty.test(context);
     }
 
@@ -256,6 +269,7 @@ public final class Interval implements MathSet {
     }
 
     @Override
+    @NotNull
     public String toString() {
         return this.lowerBound.getSign() +
                 this.lowerBound.getBound() +

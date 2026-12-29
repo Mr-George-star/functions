@@ -2,7 +2,7 @@ package net.george.maths.api.basic.set;
 
 import net.george.maths.api.ArithmeticExpression;
 import net.george.maths.api.Context;
-import net.george.maths.api.utils.TruthValue;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -12,17 +12,18 @@ public final class EmptySet implements MathSet {
     private EmptySet() {
     }
 
+    @NotNull
     static EmptySet of() {
         return INSTANCE;
     }
 
     @Override
-    public boolean contains(Context context, ArithmeticExpression element) {
+    public boolean contains(@NotNull Context context, @NotNull ArithmeticExpression element) {
         return false;
     }
 
     @Override
-    public boolean isEmpty(Context context) {
+    public boolean isEmpty(@NotNull Context context) {
         return true;
     }
 
@@ -37,7 +38,8 @@ public final class EmptySet implements MathSet {
 //    }
 
     @Override
-    public MathSet union(Context context, List<MathSet> sets) {
+    @NotNull
+    public MathSet union(@NotNull Context context, @NotNull List<MathSet> sets) {
         if (sets.isEmpty()) {
             return of();
         }
@@ -48,12 +50,14 @@ public final class EmptySet implements MathSet {
     }
 
     @Override
-    public MathSet intersect(Context context, List<MathSet> sets) {
+    @NotNull
+    public MathSet intersect(@NotNull Context context, @NotNull List<MathSet> sets) {
         return of();
     }
 
     @Override
-    public MathSet subtract(Context context, List<MathSet> sets) {
+    @NotNull
+    public MathSet subtract(@NotNull Context context, @NotNull List<MathSet> sets) {
         return of();
     }
 

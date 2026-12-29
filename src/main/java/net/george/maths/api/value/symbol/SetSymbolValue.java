@@ -70,12 +70,14 @@ public final class SetSymbolValue<T extends Expression> extends AbstractSymbolVa
     }
 
     @Override
+    @NotNull
     public String toString() {
         return this.symbol + "=" + this.value;
     }
 
     @Override
-    public ComparisonResult compareTo(Context context, ArithmeticExpression other) {
+    @NotNull
+    public ComparisonResult compareTo(@NotNull Context context, @NotNull ArithmeticExpression other) {
         if (other instanceof InfinityExpression infinity) {
             return infinity.isPositive() ? ComparisonResult.LESS : ComparisonResult.GREATER;
         }

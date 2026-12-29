@@ -3,12 +3,13 @@ package net.george.maths.api.matrix;
 import net.george.maths.api.Context;
 import net.george.maths.api.ArithmeticExpression;
 import net.george.maths.api.basic.Expression;
+import net.george.maths.api.feature.UnsupportedInEquation;
 import net.george.maths.api.utils.ComparisonResult;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
 
-public abstract class AbstractMatrixExpression<T extends AbstractMatrixExpression<T>> implements ArithmeticExpression {
+public abstract class AbstractMatrixExpression<T extends AbstractMatrixExpression<T>> implements ArithmeticExpression, UnsupportedInEquation {
     protected final Expression[][] entries;
 
     protected AbstractMatrixExpression(@NotNull Expression[][] entries) {
@@ -46,7 +47,7 @@ public abstract class AbstractMatrixExpression<T extends AbstractMatrixExpressio
 
     @Override
     @NotNull
-    public abstract Expression evaluate(Context context);
+    public abstract Expression evaluate(@NotNull Context context);
 
     @Override
     @NotNull
@@ -58,7 +59,8 @@ public abstract class AbstractMatrixExpression<T extends AbstractMatrixExpressio
     }
 
     @Override
-    public ComparisonResult compareTo(Context context, ArithmeticExpression other) {
+    @NotNull
+    public ComparisonResult compareTo(@NotNull Context context, @NotNull ArithmeticExpression other) {
         throw ArithmeticExpression.incomparableExpression();
     }
 

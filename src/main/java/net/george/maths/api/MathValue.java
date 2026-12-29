@@ -16,14 +16,17 @@ public interface MathValue<T> extends Expression {
     MathValue<BigInteger> ONE = NaturalValue.of(BigInteger.ONE);
     MathValue<BigInteger> NEGATIVE_ONE = IntegerValue.of(-1);
 
+    @NotNull
     static MathValue<?> wrap(long value) {
         return wrap(Fraction.of(value, 1));
     }
 
+    @NotNull
     static MathValue<?> wrap(@NotNull Fraction fraction) {
         return wrap(fraction.getNumerator(), fraction.getDenominator());
     }
 
+    @NotNull
     static MathValue<?> wrap(@NotNull BigInteger numerator, @NotNull BigInteger denominator) {
         if (denominator.equals(BigInteger.ONE)) {
             return switch (numerator.signum()) {
@@ -39,22 +42,43 @@ public interface MathValue<T> extends Expression {
 
     @Override
     @NotNull
+    default Expression evaluate(@NotNull Context context) {
+        return this;
+    }
+
+    @Override
+    @NotNull
+    default Expression simplify() {
+        return this;
+    }
+
+    @Override
+    @NotNull
+    default Expression expand() {
+        return this;
+    }
+
+    @Override
+    @NotNull
     default Expression reciprocal() {
         return wrap(this.getFraction().reciprocal());
     }
 
+    @NotNull
     T getValue();
 
     @Override
     @NotNull
     MathValue<?> negate();
 
+    @NotNull
     Fraction getFraction();
 
     boolean isOne();
 
     @Override
-    default ComparisonResult compareTo(Context context, ArithmeticExpression other) {
+    @NotNull
+    default ComparisonResult compareTo(@NotNull Context context, @NotNull ArithmeticExpression other) {
         if (other instanceof MathValue<?> mathValue) {
             return ComparisonResult.fromComparable(this.getFraction().compareTo(mathValue.getFraction()));
         } else if (other instanceof InfinityExpression infinity) {

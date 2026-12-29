@@ -2,26 +2,29 @@ package net.george.maths.api.calculation;
 
 import it.unimi.dsi.fastutil.objects.*;
 import net.george.maths.api.*;
+import net.george.maths.api.basic.Monomial;
 import net.george.maths.api.basic.MonomialExpression;
 import net.george.maths.api.basic.Expression;
 import net.george.maths.api.basic.ReciprocalExpression;
 import net.george.maths.api.calculation.evaluator.*;
+import net.george.maths.api.calculation.operator.Operators;
 import net.george.maths.api.sign.Sign;
 import net.george.maths.api.sign.SignEvaluator;
 import net.george.maths.api.utils.ExpressionComparator;
+import net.george.maths.api.utils.PowerPair;
 import net.george.maths.api.utils.SimplificationUtils;
-import net.george.maths.api.value.symbol.SymbolValue;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnmodifiableView;
 
 import java.util.*;
+import java.util.function.UnaryOperator;
 
-public class AddExpression implements DelegatedCalculation {
+public final class AddExpression implements DelegatedCalculation<AddExpression, BinaryEvaluator<AddExpression>> {
     private final ObjectImmutableList<Expression> terms;
 
     private AddExpression(@NotNull List<Expression> terms) {
         if (terms.size() <= 1) {
-            throw new IllegalArgumentException("The size of terms should be bigger than 1.");
+            throw new IllegalArgumentException("The size of terms should be bigger than 1");
         }
         this.terms = new ObjectImmutableList<>(terms);
     }
@@ -46,14 +49,14 @@ public class AddExpression implements DelegatedCalculation {
         return of(SimplificationUtils.mergeExpressions(term, Arrays.stream(others).map(Expression::negate).toArray(Expression[]::new)));
     }
 
-    @NotNull
     @Override
-    public Evaluator getEvaluator() {
+    @NotNull
+    public BinaryEvaluator<AddExpression> getEvaluator() {
         return Evaluators.ADD;
     }
 
-    @NotNull
     @Override
+    @NotNull
     public EvaluationContext createContext(@NotNull Context context) {
         return EvaluationContext.wrap(context, this.terms);
     }
@@ -61,45 +64,34 @@ public class AddExpression implements DelegatedCalculation {
     @Override
     @NotNull
     public Expression simplify() {
-        ObjectArrayList<Expression> simplifiedTerms = new ObjectArrayList<>();
-        for (Expression term : this.terms) {
-            Expression simplified = term.simplify();
-            if (simplified.isZero()) {
-                continue;
-            }
-            if (simplified instanceof AddExpression addition) {
-                simplifiedTerms.addAll(addition.terms);
-                continue;
-            }
-            simplifiedTerms.add(simplified);
-        }
-        if (simplifiedTerms.isEmpty()) {
+        Expression combined = DelegatedCalculation.combine(this, Expression::simplify);
+        if (combined.isZero()) {
             return MathValue.ZERO;
         }
-
-        if (simplifiedTerms.size() == 1) {
-            return simplifiedTerms.get(0);
+        if (!(combined instanceof AddExpression)) {
+            return combined;
         }
-
-        /* final simplification */
         MathValue<?> constant = MathValue.ZERO;
-        Object2ObjectOpenHashMap<Map<SymbolValue, Integer>, MathValue<?>> grouped = new Object2ObjectOpenHashMap<>();
+        Object2ObjectOpenHashMap<ObjectSet<PowerPair>, MathValue<?>> grouped = new Object2ObjectOpenHashMap<>();
         List<Expression> unresolvable = new ArrayList<>();
-        for (Expression term : simplifiedTerms) {
+        for (Expression term : ((AddExpression) combined).terms) {
             if (term instanceof MathValue<?> value) {
-                constant = Operators.add(List.of(constant, value));
-            } else if (term instanceof MonomialExpression monomial) {
-                grouped.merge(monomial.getPowers(), monomial.getCoefficient(), Operators::add);
-            } else if (term instanceof SymbolValue symbol) {
-                grouped.merge(symbol.toPowerMap(), MathValue.ONE, Operators::add);
+                constant = Operators.add(constant, value);
+            } else if (term instanceof Monomial monomial) {
+                monomial.ifMonomialized(resolved ->
+                        grouped.merge(resolved.getPowers().orElseThrow(), resolved.getCoefficient().orElseThrow(), Operators::add),
+                        unresolved -> unresolvable.add(term)
+                );
             } else {
                 unresolvable.add(term);
             }
         }
         List<Expression> monomials = new ArrayList<>();
-        grouped.forEach((powers, coefficient) ->
-                monomials.add(MonomialExpression.of(coefficient, powers))
-        );
+        grouped.forEach((powers, coefficient) -> {
+            if (!coefficient.isZero()) {
+                monomials.add(MonomialExpression.of(coefficient, powers.toArray(PowerPair[]::new)));
+            }
+        });
 
         List<Expression> finalTerms = new ArrayList<>();
         if (!constant.isZero()) {
@@ -115,6 +107,22 @@ public class AddExpression implements DelegatedCalculation {
         }
         finalTerms.sort(ExpressionComparator.INSTANCE);
         return of(finalTerms);
+    }
+
+    @Override
+    @NotNull
+    public Expression expand() {
+        ObjectArrayList<Expression> terms = new ObjectArrayList<>();
+        for (Expression term : this.terms) {
+            terms.add(term.expand());
+        }
+        if (terms.isEmpty()) {
+            return MathValue.ZERO;
+        }
+        if (terms.size() == 1) {
+            return terms.get(0);
+        }
+        return DelegatedCalculation.combine(AddExpression.of(terms.toArray(Expression[]::new)), UnaryOperator.identity());
     }
 
     @Override
@@ -157,6 +165,7 @@ public class AddExpression implements DelegatedCalculation {
     }
 
     @Override
+    @NotNull
     public String toString() {
         return Operators.debugString("Add", this.terms);
     }
@@ -175,6 +184,10 @@ public class AddExpression implements DelegatedCalculation {
 
     @Override
     public int hashCode() {
-        return Objects.hash(this.terms);
+        int hash = 0;
+        for (Expression term : this.terms) {
+            hash += Integer.rotateLeft(term.hashCode(), 16);
+        }
+        return hash;
     }
 }

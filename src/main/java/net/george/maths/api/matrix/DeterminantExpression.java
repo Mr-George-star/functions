@@ -4,7 +4,6 @@ import net.george.maths.api.ArithmeticExpression;
 import net.george.maths.api.Context;
 import net.george.maths.api.MathValue;
 import net.george.maths.api.basic.Expression;
-import net.george.maths.api.basic.InfinityExpression;
 import net.george.maths.api.basic.ReciprocalExpression;
 import net.george.maths.api.calculation.AddExpression;
 import net.george.maths.api.calculation.MultiplyExpression;
@@ -128,12 +127,19 @@ public class DeterminantExpression extends AbstractMatrixExpression<DeterminantE
 
     @Override
     @NotNull
+    public Expression expand() {
+        return this;
+    }
+
+    @Override
+    @NotNull
     public Expression reciprocal() {
         return ReciprocalExpression.of(this);
     }
 
     @Override
-    public @NotNull Sign getSign() {
+    @NotNull
+    public Sign getSign() {
         return Sign.UNKNOWN;
     }
 
@@ -149,15 +155,9 @@ public class DeterminantExpression extends AbstractMatrixExpression<DeterminantE
     }
 
     @Override
-    public ComparisonResult compareTo(Context context, ArithmeticExpression other) {
-        if (other instanceof InfinityExpression infinity) {
-            return infinity.isPositive() ? ComparisonResult.LESS : ComparisonResult.GREATER;
-        }
-        ArithmeticExpression evaluated = other.evaluate(context);
-        if (evaluated == other) {
-            return ComparisonResult.UNKNOWN;
-        }
-        return this.evaluate(context).compareTo(context, evaluated);
+    @NotNull
+    public ComparisonResult compareTo(@NotNull Context context, @NotNull ArithmeticExpression other) {
+        return ArithmeticExpression.compare(context, this, other);
     }
 
     @Override
@@ -231,6 +231,7 @@ public class DeterminantExpression extends AbstractMatrixExpression<DeterminantE
     }
 
     @Override
+    @NotNull
     public String toString() {
         StringBuilder builder = new StringBuilder("Det[");
         for (int i = 0; i < this.rows(); i++) {

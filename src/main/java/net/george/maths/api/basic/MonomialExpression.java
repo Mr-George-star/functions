@@ -1,7 +1,6 @@
 package net.george.maths.api.basic;
 
-import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.*;
 import net.george.maths.api.AlgebraContainer;
 import net.george.maths.api.Context;
 import net.george.maths.api.MathValue;
@@ -9,26 +8,46 @@ import net.george.maths.api.calculation.MultiplyExpression;
 import net.george.maths.api.calculation.PowerExpression;
 import net.george.maths.api.sign.Sign;
 import net.george.maths.api.utils.PowerPair;
+import net.george.maths.api.utils.SimplificationUtils;
 import net.george.maths.api.value.IntegerValue;
 import net.george.maths.api.value.symbol.SymbolValue;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.UnmodifiableView;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
-public class MonomialExpression implements Expression, AlgebraContainer {
+public class MonomialExpression implements Expression, AlgebraContainer, Monomial {
     private final MathValue<?> coefficient;
     private final Object2ObjectOpenHashMap<SymbolValue, Integer> powers;
+    private final ObjectSet<PowerPair> powerSet;
 
     private MonomialExpression(@NotNull MathValue<?> coefficient, @NotNull Map<SymbolValue, Integer> powers) {
         this.coefficient = coefficient;
         this.powers = new Object2ObjectOpenHashMap<>(powers);
+        ObjectSet<PowerPair> powerPairs = this.powers.entrySet().stream()
+                .map(entry -> PowerPair.of(entry.getKey(), entry.getValue()))
+                .collect(Collectors.toCollection(ObjectOpenHashSet::new));
+        this.powerSet = ObjectSets.unmodifiable(powerPairs);
     }
 
     @NotNull
     public static Expression of(@NotNull MathValue<?> coefficient, @NotNull Map<SymbolValue, Integer> powers) {
         if (coefficient.isZero()) {
             return MathValue.ZERO;
+        }
+        if (SimplificationUtils.isOne(coefficient) && powers.size() == 1) {
+            Map.Entry<SymbolValue, Integer> entry = powers.entrySet().iterator().next();
+            return switch (entry.getValue()) {
+                case 0 -> {
+                    if (entry.getKey().isZero()) {
+                        throw new ArithmeticException("0^0 is undefined");
+                    } else {
+                        yield MathValue.ONE;
+                    }
+                }
+                case 1 -> entry.getKey();
+                default -> PowerExpression.of(entry.getKey(), IntegerValue.of(entry.getValue()));
+            };
         }
 
         Map<SymbolValue, Integer> finalPowers = new Object2ObjectOpenHashMap<>();
@@ -61,7 +80,7 @@ public class MonomialExpression implements Expression, AlgebraContainer {
     public static Expression of(@NotNull MathValue<?> coefficient, @NotNull PowerPair... powers) {
         Map<SymbolValue, Integer> map = new Object2ObjectOpenHashMap<>();
         for (PowerPair pair : powers) {
-            map.put(pair.getBase(), pair.getExponent());
+            map.merge(pair.getBase(), pair.getExponent(), Math::addExact);
         }
         return of(coefficient, map);
     }
@@ -71,19 +90,16 @@ public class MonomialExpression implements Expression, AlgebraContainer {
         return of(MathValue.ONE, powers);
     }
 
+    @Override
     @NotNull
-    public MathValue<?> getCoefficient() {
-        return this.coefficient;
+    public Optional<MathValue<?>> getCoefficient() {
+        return Optional.of(this.coefficient);
     }
 
-    @UnmodifiableView
+    @Override
     @NotNull
-    public Map<SymbolValue, Integer> getPowers() {
-        return Collections.unmodifiableMap(this.powers);
-    }
-
-    public int totalDegree() {
-        return this.powers.values().stream().mapToInt(Integer::intValue).sum();
+    public Optional<ObjectSet<PowerPair>> getPowers() {
+        return Optional.of(this.powerSet);
     }
 
     @Override
@@ -101,6 +117,12 @@ public class MonomialExpression implements Expression, AlgebraContainer {
     @Override
     @NotNull
     public Expression simplify() {
+        return this;
+    }
+
+    @Override
+    @NotNull
+    public Expression expand() {
         return this;
     }
 
@@ -132,6 +154,7 @@ public class MonomialExpression implements Expression, AlgebraContainer {
     }
 
     @Override
+    @NotNull
     public String toString() {
         StringBuilder builder = new StringBuilder("Monomial[");
         builder.append(this.coefficient);

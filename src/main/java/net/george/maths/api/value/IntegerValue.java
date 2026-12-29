@@ -1,8 +1,6 @@
 package net.george.maths.api.value;
 
-import net.george.maths.api.Context;
 import net.george.maths.api.MathValue;
-import net.george.maths.api.basic.Expression;
 import net.george.maths.api.sign.Sign;
 import net.george.maths.api.utils.Fraction;
 import org.jetbrains.annotations.NotNull;
@@ -33,23 +31,12 @@ public sealed class IntegerValue implements MathValue<BigInteger> permits Natura
 
     @Override
     @NotNull
-    public Expression evaluate(@NotNull Context context) {
-        return this;
-    }
-
-    @Override
-    @NotNull
-    public Expression simplify() {
-        return this;
-    }
-
-    @Override
-    @NotNull
     public Sign getSign() {
         return Sign.fromSignum(this.value.signum());
     }
 
     @Override
+    @NotNull
     public BigInteger getValue() {
         return this.value;
     }
@@ -61,6 +48,7 @@ public sealed class IntegerValue implements MathValue<BigInteger> permits Natura
     }
 
     @Override
+    @NotNull
     public Fraction getFraction() {
         return Fraction.of(this.value, BigInteger.ONE);
     }
@@ -71,6 +59,7 @@ public sealed class IntegerValue implements MathValue<BigInteger> permits Natura
     }
 
     @Override
+    @NotNull
     public String toString() {
         return "Z(" + this.value + ")";
     }

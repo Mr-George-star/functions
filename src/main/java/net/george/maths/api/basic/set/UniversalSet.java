@@ -3,6 +3,7 @@ package net.george.maths.api.basic.set;
 import net.george.maths.api.ArithmeticExpression;
 import net.george.maths.api.Context;
 import net.george.maths.api.utils.TruthValue;
+import org.jetbrains.annotations.NotNull;
 
 public final class UniversalSet implements MathSet {
     private static final UniversalSet INSTANCE = new UniversalSet();
@@ -10,17 +11,18 @@ public final class UniversalSet implements MathSet {
     private UniversalSet() {
     }
 
+    @NotNull
     static UniversalSet of() {
         return INSTANCE;
     }
 
     @Override
-    public boolean contains(Context context, ArithmeticExpression element) {
+    public boolean contains(@NotNull Context context, @NotNull ArithmeticExpression element) {
         return true;
     }
 
     @Override
-    public boolean isEmpty(Context context) {
+    public boolean isEmpty(@NotNull Context context) {
         return false;
     }
 
@@ -35,6 +37,7 @@ public final class UniversalSet implements MathSet {
 //    }
 
     @Override
+    @NotNull
     public String toString() {
         return "U";
     }

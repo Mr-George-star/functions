@@ -5,27 +5,37 @@ import net.george.maths.api.utils.ComparisonResult;
 import org.jetbrains.annotations.NotNull;
 
 public interface ArithmeticExpression {
+    @NotNull
     static UnsupportedOperationException incomparableExpression() {
         return new UnsupportedOperationException("Do not incorrectly compare incomparable arithmetic expression");
     }
 
     @NotNull
-    ArithmeticExpression evaluate(Context context);
+    static ComparisonResult compare(@NotNull Context context, @NotNull ArithmeticExpression left, @NotNull ArithmeticExpression right) {
+        if (right instanceof InfinityExpression infinity) {
+            return infinity.isPositive() ? ComparisonResult.LESS : ComparisonResult.GREATER;
+        }
+        ArithmeticExpression evaluated = right.evaluate(context);
+        if (evaluated == right) {
+            return ComparisonResult.UNKNOWN;
+        }
+        return left.evaluate(context).compareTo(context, evaluated);
+    }
+
+    @NotNull
+    ArithmeticExpression evaluate(@NotNull Context context);
 
     @NotNull
     ArithmeticExpression simplify();
 
+    @NotNull
+    ArithmeticExpression expand();
+
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     boolean isComparable();
 
-    default ComparisonResult compareTo(Context context, ArithmeticExpression other) {
-        if (other instanceof InfinityExpression infinity) {
-            return infinity.isPositive() ? ComparisonResult.LESS : ComparisonResult.GREATER;
-        }
-        ArithmeticExpression evaluated = other.evaluate(context);
-        if (evaluated == other) {
-            return ComparisonResult.UNKNOWN;
-        }
-        return this.evaluate(context).compareTo(context, evaluated);
+    @NotNull
+    default ComparisonResult compareTo(@NotNull Context context, @NotNull ArithmeticExpression other) {
+        return compare(context, this, other);
     }
 }

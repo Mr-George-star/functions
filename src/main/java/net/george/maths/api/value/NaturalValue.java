@@ -23,6 +23,7 @@ public final class NaturalValue extends IntegerValue {
     }
 
     @Override
+    @NotNull
     public String toString() {
         return "N(" + this.value.toString() + ")";
     }

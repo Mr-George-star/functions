@@ -4,24 +4,26 @@ import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import net.george.maths.api.ArithmeticExpression;
 import net.george.maths.api.Context;
-import net.george.maths.api.utils.TruthValue;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
 public interface MathSet {
+    @NotNull
     static EmptySet empty() {
         return EmptySet.of();
     }
 
+    @NotNull
     static UniversalSet universal() {
         return UniversalSet.of();
     }
 
-    boolean contains(Context context, ArithmeticExpression element);
+    boolean contains(@NotNull Context context, @NotNull ArithmeticExpression element);
 
-    boolean isEmpty(Context context);
+    boolean isEmpty(@NotNull Context context);
 
     boolean isFinite();
 
@@ -31,27 +33,33 @@ public interface MathSet {
 
 //    TruthValue isSubsetOf(Context context, MathSet set);
 
-    default MathSet union(Context context, List<MathSet> sets) {
+    @NotNull
+    default MathSet union(@NotNull Context context, @NotNull List<MathSet> sets) {
         return SetEvaluator.union(context, Lists.newArrayList(Iterables.concat(Collections.singleton(this), sets)));
     }
 
-    default MathSet union(Context context, MathSet... sets) {
+    @NotNull
+    default MathSet union(@NotNull Context context, @NotNull MathSet... sets) {
         return this.union(context, Arrays.stream(sets).toList());
     }
 
-    default MathSet intersect(Context context, List<MathSet> sets) {
+    @NotNull
+    default MathSet intersect(@NotNull Context context, @NotNull List<MathSet> sets) {
         return SetEvaluator.intersect(context, Lists.newArrayList(Iterables.concat(Collections.singleton(this), sets)));
     }
 
-    default MathSet intersect(Context context, MathSet... sets) {
+    @NotNull
+    default MathSet intersect(@NotNull Context context, @NotNull MathSet... sets) {
         return this.intersect(context, Arrays.stream(sets).toList());
     }
 
-    default MathSet subtract(Context context, List<MathSet> sets) {
+    @NotNull
+    default MathSet subtract(@NotNull Context context, @NotNull List<MathSet> sets) {
         return SetEvaluator.subtract(context, Lists.newArrayList(Iterables.concat(Collections.singleton(this), sets)));
     }
 
-    default MathSet subtract(Context context, MathSet... sets) {
+    @NotNull
+    default MathSet subtract(@NotNull Context context, @NotNull MathSet... sets) {
         return this.subtract(context, Arrays.stream(sets).toList());
     }
 }

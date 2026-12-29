@@ -87,6 +87,7 @@ public abstract sealed class DiscreteRange {
         }
 
         @Override
+        @NotNull
         public String toString() {
             return "DiscreteRange[" +
                     "initial=" + this.initial +
@@ -153,8 +154,8 @@ public abstract sealed class DiscreteRange {
             return false;
         }
 
-        @NotNull
         @Override
+        @NotNull
         public IntIterator iterator() {
             return this.iteratorSupplier.get();
         }

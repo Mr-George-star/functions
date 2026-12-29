@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
 import net.george.maths.api.ArithmeticExpression;
 import net.george.maths.api.Context;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnmodifiableView;
 
 import java.util.*;
@@ -12,33 +13,36 @@ import java.util.stream.Collectors;
 public final class ExplicitSet implements MathSet {
     private final ObjectSet<ArithmeticExpression> elements;
 
-    private ExplicitSet(Collection<ArithmeticExpression> elements) {
+    private ExplicitSet(@NotNull Collection<ArithmeticExpression> elements) {
         this.elements = new ObjectOpenHashSet<>(elements);
     }
 
-    public static ExplicitSet of(Collection<ArithmeticExpression> elements) {
+    @NotNull
+    public static ExplicitSet of(@NotNull Collection<ArithmeticExpression> elements) {
         if (elements.isEmpty()) {
             throw new IllegalArgumentException("An explicit set cannot be empty");
         }
         return new ExplicitSet(elements);
     }
 
-    public static ExplicitSet of(ArithmeticExpression... elements) {
+    @NotNull
+    public static ExplicitSet of(@NotNull ArithmeticExpression... elements) {
         return of(Arrays.stream(elements).collect(Collectors.toSet()));
     }
 
     @UnmodifiableView
+    @NotNull
     public Set<ArithmeticExpression> getElements() {
         return Collections.unmodifiableSet(this.elements);
     }
 
     @Override
-    public boolean contains(Context context, ArithmeticExpression element) {
+    public boolean contains(@NotNull Context context, @NotNull ArithmeticExpression element) {
         return this.elements.contains(element);
     }
 
     @Override
-    public boolean isEmpty(Context context) {
+    public boolean isEmpty(@NotNull Context context) {
         return this.elements.isEmpty();
     }
 
@@ -62,6 +66,7 @@ public final class ExplicitSet implements MathSet {
     }
 
     @Override
+    @NotNull
     public String toString() {
         return this.elements.stream()
                 .map(Object::toString)

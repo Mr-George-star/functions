@@ -12,6 +12,12 @@ public abstract sealed class AbstractSymbolValue implements Expression, AlgebraC
     }
 
     @Override
+    @NotNull
+    public Expression expand() {
+        return this;
+    }
+
+    @Override
     public boolean containsAlgebra() {
         return true;
     }

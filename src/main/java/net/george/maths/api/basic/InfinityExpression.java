@@ -17,10 +17,12 @@ public final class InfinityExpression implements ArithmeticExpression {
         this.positive = positive;
     }
 
+    @NotNull
     public static InfinityExpression positive() {
         return POSITIVE_INFINITY;
     }
 
+    @NotNull
     public static InfinityExpression negative() {
         return NEGATIVE_INFINITY;
     }
@@ -31,7 +33,7 @@ public final class InfinityExpression implements ArithmeticExpression {
 
     @Override
     @NotNull
-    public ArithmeticExpression evaluate(Context context) {
+    public ArithmeticExpression evaluate(@NotNull Context context) {
         throw new ArithmeticException("Infinity cannot be evaluated as a finite value");
     }
 
@@ -42,12 +44,19 @@ public final class InfinityExpression implements ArithmeticExpression {
     }
 
     @Override
+    @NotNull
+    public ArithmeticExpression expand() {
+        return this;
+    }
+
+    @Override
     public boolean isComparable() {
         return true;
     }
 
     @Override
-    public ComparisonResult compareTo(Context context, ArithmeticExpression other) {
+    @NotNull
+    public ComparisonResult compareTo(@NotNull Context context, @NotNull ArithmeticExpression other) {
         if (other instanceof InfinityExpression otherInf) {
             if (this.positive) {
                 return otherInf.positive ? ComparisonResult.EQUAL : ComparisonResult.GREATER;
@@ -78,6 +87,7 @@ public final class InfinityExpression implements ArithmeticExpression {
     }
 
     @Override
+    @NotNull
     public String toString() {
         return this.isPositive() ? "∞" : "-∞";
     }

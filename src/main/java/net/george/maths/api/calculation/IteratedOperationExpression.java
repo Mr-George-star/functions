@@ -21,8 +21,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
-public abstract class IteratedOperationExpression implements DelegatedCalculation {
+public abstract class IteratedOperationExpression<T extends DelegatedCalculation<T, E>, E extends Evaluator<T>> implements
+        DelegatedCalculation<T, E> {
     protected final IndependentVariable variable;
     protected final DiscreteRange.Created range;
     protected final Expression expression;
@@ -41,7 +43,9 @@ public abstract class IteratedOperationExpression implements DelegatedCalculatio
 
     @NotNull
     @Override
-    public abstract Evaluator getEvaluator();
+    public abstract E getEvaluator();
+
+    protected abstract boolean isInstanceOfCalculation(@NotNull Expression expression);
 
     @NotNull
     @Override
@@ -57,7 +61,23 @@ public abstract class IteratedOperationExpression implements DelegatedCalculatio
     @Override
     @NotNull
     public Expression simplify() {
-        return this;
+        Expression combined = DelegatedCalculation.combine(this, UnaryOperator.identity());
+        if (this.isInstanceOfCalculation(combined)) {
+            return combined.simplify();
+        } else {
+            return combined;
+        }
+    }
+
+    @Override
+    @NotNull
+    public Expression expand() {
+        Expression combined = DelegatedCalculation.combine(this, UnaryOperator.identity());
+        if (this.isInstanceOfCalculation(combined)) {
+            return combined.expand();
+        } else {
+            return combined;
+        }
     }
 
     @Override
@@ -97,6 +117,7 @@ public abstract class IteratedOperationExpression implements DelegatedCalculatio
     protected abstract char getSymbol();
 
     @Override
+    @NotNull
     public String toString() {
         return this.getSymbol() + "(" +
                 this.variable +

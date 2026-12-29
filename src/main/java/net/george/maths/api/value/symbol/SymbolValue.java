@@ -1,18 +1,21 @@
 package net.george.maths.api.value.symbol;
 
+import it.unimi.dsi.fastutil.objects.ObjectSet;
+import it.unimi.dsi.fastutil.objects.ObjectSets;
 import net.george.maths.api.*;
 import net.george.maths.api.basic.Expression;
+import net.george.maths.api.basic.Monomial;
 import net.george.maths.api.basic.ReciprocalExpression;
 import net.george.maths.api.calculation.MultiplyExpression;
 import net.george.maths.api.sign.Sign;
+import net.george.maths.api.utils.PowerPair;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.UnmodifiableView;
 
-import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 @SuppressWarnings("unused")
-public final class SymbolValue extends AbstractSymbolValue {
+public final class SymbolValue extends AbstractSymbolValue implements Monomial {
     public static final SymbolValue X = of("x");
     public static final SymbolValue Y = of("y");
     public static final SymbolValue Z = of("z");
@@ -23,9 +26,11 @@ public final class SymbolValue extends AbstractSymbolValue {
     public static final SymbolValue N = of("n");
 
     private final String name;
+    private final ObjectSet<PowerPair> powerSet;
 
     private SymbolValue(@NotNull String name) {
         this.name = name;
+        this.powerSet = ObjectSets.singleton(PowerPair.of(this));
     }
 
     @NotNull
@@ -38,10 +43,16 @@ public final class SymbolValue extends AbstractSymbolValue {
         return this.name;
     }
 
-    @UnmodifiableView
+    @Override
     @NotNull
-    public Map<SymbolValue, Integer> toPowerMap() {
-        return Map.of(this, 1);
+    public Optional<MathValue<?>> getCoefficient() {
+        return Optional.of(MathValue.ONE);
+    }
+
+    @Override
+    @NotNull
+    public Optional<ObjectSet<PowerPair>> getPowers() {
+        return Optional.of(this.powerSet);
     }
 
     @Override
@@ -69,6 +80,7 @@ public final class SymbolValue extends AbstractSymbolValue {
     }
 
     @Override
+    @NotNull
     public String toString() {
         return "Symbol(" + this.name + ')';
     }

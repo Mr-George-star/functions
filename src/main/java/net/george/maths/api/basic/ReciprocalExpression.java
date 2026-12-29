@@ -9,6 +9,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
+@Deprecated
 public class ReciprocalExpression implements Expression, AlgebraContainer {
     private final Expression operand;
 
@@ -45,6 +46,12 @@ public class ReciprocalExpression implements Expression, AlgebraContainer {
         } else {
             return value;
         }
+    }
+
+    @Override
+    @NotNull
+    public Expression expand() {
+        return of(this.operand.expand());
     }
 
     @Override

@@ -1,8 +1,6 @@
 package net.george.maths.api.value;
 
-import net.george.maths.api.Context;
 import net.george.maths.api.MathValue;
-import net.george.maths.api.basic.Expression;
 import net.george.maths.api.sign.Sign;
 import net.george.maths.api.utils.Fraction;
 import org.jetbrains.annotations.NotNull;
@@ -42,23 +40,12 @@ public final class RationalValue implements MathValue<Fraction> {
 
     @Override
     @NotNull
-    public Expression evaluate(@NotNull Context context) {
-        return this;
-    }
-
-    @Override
-    @NotNull
-    public Expression simplify() {
-        return this;
-    }
-
-    @Override
-    @NotNull
     public Sign getSign() {
         return Sign.fromSignum(this.fraction.getNumerator().signum());
     }
 
     @Override
+    @NotNull
     public Fraction getValue() {
         return this.fraction;
     }
@@ -70,6 +57,7 @@ public final class RationalValue implements MathValue<Fraction> {
     }
 
     @Override
+    @NotNull
     public Fraction getFraction() {
         return this.fraction;
     }
@@ -80,6 +68,7 @@ public final class RationalValue implements MathValue<Fraction> {
     }
 
     @Override
+    @NotNull
     public String toString() {
         if (this.fraction.getDenominator().equals(BigInteger.ONE)) {
             return "Q(" + this.fraction.getNumerator() + ")";

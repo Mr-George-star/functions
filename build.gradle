@@ -22,3 +22,30 @@ dependencies {
 test {
     useJUnitPlatform()
 }
+
+
+def rustProjectDir = layout.projectDirectory.dir("native/rust")
+def rustTargetDir = rustProjectDir.dir("target/release")
+def rustLibraryFile = rustTargetDir.file("functions_native.dll")
+
+tasks.register("buildRustNative", Exec) {
+    group = "build"
+    description = "Build the Rust native library."
+
+    workingDir rustProjectDir.asFile
+    commandLine "cargo", "build", "--release"
+
+    inputs.files(fileTree("native/rust") {
+        exclude("target/**")
+    })
+
+    outputs.file(rustLibraryFile)
+}
+
+tasks.named("processResources") {
+    dependsOn tasks.named("buildRustNative")
+
+    from(rustLibraryFile) {
+        into("native/windows-x86_64")
+    }
+}

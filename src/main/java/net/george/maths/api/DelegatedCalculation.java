@@ -5,9 +5,16 @@ import net.george.maths.api.calculation.evaluator.EvaluationContext;
 import net.george.maths.api.calculation.evaluator.Evaluator;
 import org.jetbrains.annotations.NotNull;
 
-public interface DelegatedCalculation extends AlgebraicCalculation {
+import java.util.function.UnaryOperator;
+
+public interface DelegatedCalculation<T extends DelegatedCalculation<T, E>, E extends Evaluator<T>> extends AlgebraicCalculation {
     @NotNull
+    static Expression combine(@NotNull DelegatedCalculation<?, ?> calculation, @NotNull UnaryOperator<Expression> transformer) {
+        return calculation.createContext(Context.create()).combineAsExpression(calculation.getEvaluator(), transformer);
+    }
+
     @Override
+    @NotNull
     default Expression evaluate(@NotNull Context context) {
         return this.then(context, this.getEvaluator().evaluate(this.createContext(context)));
     }
@@ -18,7 +25,7 @@ public interface DelegatedCalculation extends AlgebraicCalculation {
     }
 
     @NotNull
-    Evaluator getEvaluator();
+    E getEvaluator();
 
     @NotNull
     EvaluationContext createContext(@NotNull Context context);

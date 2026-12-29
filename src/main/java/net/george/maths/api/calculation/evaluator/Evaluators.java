@@ -1,56 +1,95 @@
 package net.george.maths.api.calculation.evaluator;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectList;
 import net.george.maths.api.MathValue;
 import net.george.maths.api.basic.Expression;
 import net.george.maths.api.calculation.AddExpression;
 import net.george.maths.api.calculation.MultiplyExpression;
-import net.george.maths.api.calculation.Operators;
+import net.george.maths.api.calculation.operator.OperateFunction;
+import net.george.maths.api.calculation.operator.Operators;
+import net.george.maths.api.calculation.PowerExpression;
+import net.george.maths.api.utils.SimplificationUtils;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.function.UnaryOperator;
 
-public enum Evaluators implements Evaluator {
-    ADD(context -> {
-        List<Expression> evaluated = context.getExpressions().stream()
-                .map(expression -> expression.evaluate(context.getContext())).toList();
-        ObjectArrayList<Expression> expressions = new ObjectArrayList<>();
-        for (Expression expression : evaluated) {
+public final class Evaluators {
+    public static final BinaryEvaluator<AddExpression> ADD = new BinaryEvaluator<>() {
+        @Override
+        @NotNull
+        public OperateFunction getOperator() {
+            return Operators.ADD;
+        }
+
+        @Override
+        @NotNull
+        public List<Expression> composeExpressions(@NotNull EvaluationContext context, @NotNull UnaryOperator<Expression> transformer) {
+            ObjectArrayList<Expression> result = new ObjectArrayList<>();
+            for (Expression expression : context.getExpressions()) {
+                addTerm(result, transformer.apply(expression));
+            }
+            return result;
+        }
+
+        private static void addTerm(@NotNull ObjectArrayList<Expression> terms, @NotNull Expression expression) {
+            if (expression.isZero()) {
+                return;
+            }
+            if (expression instanceof AddExpression addition) {
+                for (Expression term : addition.getTerms()) {
+                    addTerm(terms, term);
+                }
+                return;
+            }
             Expression negated = expression.negate();
-            if (expressions.contains(negated)) {
-                expressions.remove(negated);
+            if (terms.contains(negated)) {
+                terms.remove(negated);
             } else {
-                expressions.add(expression);
+                terms.add(expression);
             }
         }
-        for (Expression expression : expressions) {
-            if (!(expression instanceof MathValue)) {
-                return AddExpression.of(expressions.toArray(Expression[]::new));
-            }
+
+        @Override
+        @NotNull
+        public AddExpression toCalculation(@NotNull List<Expression> expressions) {
+            return AddExpression.of(expressions.toArray(Expression[]::new));
         }
-        return Operators.add(expressions);
-    }),
-    MULTIPLY(context -> {
-        List<Expression> evaluated = context.getExpressions().stream()
-                .map(expression -> expression.evaluate(context.getContext())).toList();
-        for (Expression expression : evaluated) {
-            if (!(expression instanceof MathValue)) {
-                return MultiplyExpression.of(evaluated.toArray(Expression[]::new));
-            }
+    };
+    public static final BinaryEvaluator<MultiplyExpression> MULTIPLY = new BinaryEvaluator<>() {
+        @Override
+        @NotNull
+        public OperateFunction getOperator() {
+            return Operators.MULTIPLY;
         }
-        return Operators.multiply(evaluated);
-    }),
-    POWER(PowerEvaluator.INSTANCE);
 
-    private final Evaluator evaluator;
+        @Override
+        @NotNull
+        public List<Expression> composeExpressions(@NotNull EvaluationContext context, @NotNull UnaryOperator<Expression> transformer) {
+            ObjectArrayList<Expression> result = new ObjectArrayList<>();
+            for (Expression expression : context.getExpressions()) {
+                Expression transformed = transformer.apply(expression);
+                if (transformed.isZero()) {
+                    return ObjectList.of(MathValue.ZERO);
+                }
+                if (SimplificationUtils.isOne(transformed)) {
+                    continue;
+                }
+                if (transformed instanceof MultiplyExpression multiplication) {
+                    result.addAll(multiplication.getTerms());
+                } else {
+                    result.add(transformed);
+                }
+            }
+            return result;
+        }
 
-    Evaluators(Evaluator evaluator) {
-        this.evaluator = evaluator;
-    }
-
-    @NotNull
-    @Override
-    public Expression evaluate(@NotNull EvaluationContext context) {
-        return this.evaluator.evaluate(context);
-    }
+        @Override
+        @NotNull
+        public MultiplyExpression toCalculation(@NotNull List<Expression> expressions) {
+            return MultiplyExpression.of(expressions.toArray(Expression[]::new));
+        }
+    };
+    public static final Evaluator<PowerExpression> POWER = PowerEvaluator.INSTANCE;
 }

@@ -76,6 +76,12 @@ public class AbsExpression implements Expression {
 
     @Override
     @NotNull
+    public Expression expand() {
+        return of(this.value.expand());
+    }
+
+    @Override
+    @NotNull
     public Expression reciprocal() {
         return ReciprocalExpression.of(this);
     }
@@ -98,6 +104,7 @@ public class AbsExpression implements Expression {
     }
 
     @Override
+    @NotNull
     public String toString() {
         return "Abs[" + this.value + "]";
     }

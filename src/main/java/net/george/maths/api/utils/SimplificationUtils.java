@@ -13,6 +13,7 @@ public class SimplificationUtils {
         return false;
     }
 
+    @NotNull
     public static Expression[] mergeExpressions(@NotNull Expression term, @Nullable Expression[] others) {
         if (others == null) {
             return new Expression[]{term};

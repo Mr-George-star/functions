@@ -4,6 +4,7 @@ import net.george.maths.api.ArithmeticExpression;
 import net.george.maths.api.Context;
 import net.george.maths.api.utils.TruthValue;
 import net.george.maths.api.value.NaturalValue;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
@@ -17,16 +18,18 @@ public final class NaturalNumberSet implements MathSet {
         this.containsZero = containsZero;
     }
 
+    @NotNull
     public static NaturalNumberSet positive() {
         return POSITIVE;
     }
 
+    @NotNull
     public static NaturalNumberSet nonNegative() {
         return NON_NEGATIVE;
     }
 
     @Override
-    public boolean contains(Context context, ArithmeticExpression element) {
+    public boolean contains(@NotNull Context context, @NotNull ArithmeticExpression element) {
         ArithmeticExpression evaluated = element.evaluate(context);
         if (evaluated instanceof NaturalValue natural) {
             return this.containsZero || !natural.isZero();
@@ -36,7 +39,7 @@ public final class NaturalNumberSet implements MathSet {
     }
 
     @Override
-    public boolean isEmpty(Context context) {
+    public boolean isEmpty(@NotNull Context context) {
         return false;
     }
 
@@ -70,6 +73,7 @@ public final class NaturalNumberSet implements MathSet {
     }
 
     @Override
+    @NotNull
     public String toString() {
         return this.containsZero ? "ℕ" : "ℕ*";
     }

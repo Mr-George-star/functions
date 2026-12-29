@@ -1,4 +1,4 @@
-package net.george.maths.api.calculation;
+package net.george.maths.api.calculation.operator;
 
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.ObjectIterators;
@@ -14,22 +14,26 @@ import java.util.List;
 public class Operators {
     public static final OperateFunction ADD = new OperateFunction() {
         @Override
+        @NotNull
         public MathValue<?> calculate(@NotNull MathValue<?> left, @NotNull MathValue<?> right) {
             return MathValue.wrap(left.getFraction().add(right.getFraction()));
         }
 
         @Override
+        @NotNull
         public MathValue<?> emptyValue() {
             return MathValue.ZERO;
         }
     };
     public static final OperateFunction MULTIPLY = new OperateFunction() {
         @Override
+        @NotNull
         public MathValue<?> calculate(@NotNull MathValue<?> left, @NotNull MathValue<?> right) {
             return MathValue.wrap(left.getFraction().multiply(right.getFraction()));
         }
 
         @Override
+        @NotNull
         public MathValue<?> emptyValue() {
             return MathValue.ONE;
         }
@@ -88,11 +92,5 @@ public class Operators {
         }
         builder.append(']');
         return builder.toString();
-    }
-
-    public interface OperateFunction {
-        MathValue<?> calculate(@NotNull MathValue<?> left, @NotNull MathValue<?> right);
-
-        MathValue<?> emptyValue();
     }
 }

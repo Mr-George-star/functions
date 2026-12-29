@@ -1,13 +1,13 @@
 package net.george.maths.api.calculation;
 
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectImmutableList;
+import it.unimi.dsi.fastutil.objects.*;
 import net.george.maths.api.*;
+import net.george.maths.api.basic.Monomial;
 import net.george.maths.api.basic.MonomialExpression;
 import net.george.maths.api.basic.Expression;
 import net.george.maths.api.basic.ReciprocalExpression;
 import net.george.maths.api.calculation.evaluator.*;
+import net.george.maths.api.calculation.operator.Operators;
 import net.george.maths.api.sign.Sign;
 import net.george.maths.api.sign.SignEvaluator;
 import net.george.maths.api.utils.ExpressionComparator;
@@ -18,8 +18,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnmodifiableView;
 
 import java.util.*;
+import java.util.function.UnaryOperator;
 
-public class MultiplyExpression implements DelegatedCalculation {
+public final class MultiplyExpression implements DelegatedCalculation<MultiplyExpression, BinaryEvaluator<MultiplyExpression>> {
     private final ObjectImmutableList<Expression> terms;
 
     private MultiplyExpression(@NotNull List<Expression> terms) {
@@ -41,17 +42,25 @@ public class MultiplyExpression implements DelegatedCalculation {
 
     @NotNull
     public static MultiplyExpression of(@NotNull List<Expression> terms) {
-        return new MultiplyExpression(terms);
+        ObjectArrayList<Expression> termList = new ObjectArrayList<>();
+        terms.forEach(term -> {
+            if (term instanceof MultiplyExpression multiplication) {
+                termList.addAll(multiplication.terms);
+            } else {
+                termList.add(term);
+            }
+        });
+        return new MultiplyExpression(termList);
     }
 
-    @NotNull
     @Override
-    public Evaluator getEvaluator() {
+    @NotNull
+    public BinaryEvaluator<MultiplyExpression> getEvaluator() {
         return Evaluators.MULTIPLY;
     }
 
-    @NotNull
     @Override
+    @NotNull
     public EvaluationContext createContext(@NotNull Context context) {
         return EvaluationContext.wrap(context, this.terms);
     }
@@ -59,83 +68,145 @@ public class MultiplyExpression implements DelegatedCalculation {
     @Override
     @NotNull
     public Expression simplify() {
-        ObjectArrayList<Expression> simplifiedTerms = new ObjectArrayList<>();
-        for (Expression term : this.terms) {
-            Expression simplified = term.simplify();
-            if (simplified.isZero()) {
-                return MathValue.ZERO;
-            }
-            if (SimplificationUtils.isOne(simplified)) {
-                continue;
-            }
-            if (simplified instanceof MultiplyExpression multiplication) {
-                simplifiedTerms.addAll(multiplication.terms);
-                continue;
-            }
-            simplifiedTerms.add(simplified);
-        }
-
-        if (simplifiedTerms.isEmpty()) {
+        Expression combined = DelegatedCalculation.combine(this, Expression::simplify);
+        if (SimplificationUtils.isOne(combined)) {
             return MathValue.ONE;
         }
-        if (simplifiedTerms.size() == 1) {
-            return simplifiedTerms.get(0);
+        if (!(combined instanceof MultiplyExpression multiplication)) {
+            return combined;
         }
-
-        /* final simplification */
-
         MathValue<?> coefficient = MathValue.ONE;
-        Object2ObjectOpenHashMap<SymbolValue, Integer> powers = new Object2ObjectOpenHashMap<>();
-        Object2ObjectOpenHashMap<ArithmeticExpression, ReciprocalExpression> reciprocals = new Object2ObjectOpenHashMap<>();
+        Object2ObjectOpenHashMap<Expression, Integer> powers = new Object2ObjectOpenHashMap<>();
         List<Expression> unresolvable = new ArrayList<>();
-        for (Expression term : simplifiedTerms) {
+        for (Expression term : multiplication.terms) {
             if (term instanceof ReciprocalExpression reciprocal) {
-                reciprocals.put(reciprocal.getOperand(), reciprocal);
-                continue;
-            }
-            if (reciprocals.containsKey(term)) {
-                reciprocals.remove(term);
-                continue;
-            }
-            if (term instanceof MathValue<?> value) {
+                // Transitional support until ReciprocalExpression is removed
+                powers.merge(reciprocal.reciprocal(), -1, Math::addExact);
+            } else if (term instanceof MathValue<?> value) {
                 coefficient = Operators.multiply(coefficient, value);
-            } else if (term instanceof SymbolValue symbol) {
-                powers.merge(symbol, 1, Integer::sum);
             } else if (term instanceof AddExpression addition) {
                 if (addition.containsAlgebra()) {
                     unresolvable.add(addition);
                 } else {
                     coefficient = Operators.multiply(coefficient, addition.evaluate(Context.create()));
                 }
-            } else if (term instanceof PowerExpression power) {
-                if (power.getExponent() instanceof IntegerValue integer) {
-                    PowerEvaluator.checkExponent(integer);
-                    if (power.getBase() instanceof SymbolValue symbol) {
-                        powers.merge(symbol, integer.getValue().intValueExact(), Integer::sum);
-                    } else if (power.getBase() instanceof MathValue) {
-                        coefficient = Operators.multiply(coefficient, power);
+            } else if (term instanceof MultiplyExpression multiply) {
+                Expression simplified = multiply.simplify();
+                if (simplified instanceof Monomial monomial) {
+                    if (monomial.isMonomialized()) {
+                        coefficient = Operators.multiply(coefficient, monomial.getCoefficient().orElseThrow());
+                        monomial.getPowers().orElseThrow().forEach(pair -> powers.merge(pair.getBase(), pair.getExponent(), Math::addExact));
                     } else {
-                        unresolvable.add(power);
+                        unresolvable.add(simplified);
                     }
                 } else {
-                    unresolvable.add(power);
+                    unresolvable.add(simplified);
                 }
-            } else if (term instanceof MonomialExpression monomial) {
-                coefficient = Operators.multiply(coefficient, monomial.getCoefficient());
-                monomial.getPowers().forEach((symbol, integer) -> powers.merge(symbol, integer, Integer::sum));
+            } else if (term instanceof Monomial monomial) {
+                if (monomial.isMonomialized()) {
+                    coefficient = Operators.multiply(coefficient, monomial.getCoefficient().orElseThrow());
+                    monomial.getPowers().orElseThrow().forEach(pair -> powers.merge(pair.getBase(), pair.getExponent(), Math::addExact));
+                } else {
+                    unresolvable.add(term);
+                }
             } else {
                 unresolvable.add(term);
             }
+            if (coefficient.isZero()) {
+                return MathValue.ZERO;
+            }
+        }
+        powers.values().removeIf(exponent -> exponent == 0);
+        Map<SymbolValue, Integer> symbolPowers = new Object2ObjectOpenHashMap<>();
+        for (Object2ObjectMap.Entry<Expression, Integer> entry : powers.object2ObjectEntrySet()) {
+            Expression base = entry.getKey();
+            int exponent = entry.getValue();
+            if (exponent == 0) {
+                continue;
+            }
+            if (exponent > 0 && base instanceof SymbolValue symbol) {
+                symbolPowers.put(symbol, exponent);
+            } else {
+                unresolvable.add(exponent == 1 ? base : PowerExpression.of(base, IntegerValue.of(exponent)));
+            }
         }
 
-        unresolvable.addAll(reciprocals.values());
+        Expression monomial = MonomialExpression.of(coefficient, symbolPowers);
         if (unresolvable.isEmpty()) {
-            return MonomialExpression.of(coefficient, powers);
-        } else {
-            List<Expression> result = new ArrayList<>(unresolvable);
-            result.add(MonomialExpression.of(coefficient, powers));
-            result.sort(ExpressionComparator.INSTANCE);
-            return MultiplyExpression.of(result);
+            return monomial;
+        }
+        List<Expression> result = new ArrayList<>(unresolvable);
+        if (!SimplificationUtils.isOne(monomial)) {
+            result.add(monomial);
+        }
+        if (result.isEmpty()) {
+            return MathValue.ONE;
+        }
+        if (result.size() == 1) {
+            return result.get(0);
+        }
+        result.sort(ExpressionComparator.INSTANCE);
+        return MultiplyExpression.of(result);
+    }
+
+    @Override
+    @NotNull
+    public Expression expand() {
+        if (this.terms.isEmpty()) {
+            return MathValue.ONE;
+        }
+        ObjectArrayList<Expression> terms = new ObjectArrayList<>();
+        terms.add(MathValue.ONE);
+        for (Expression factor : this.terms) {
+            Expression expandedFactor = factor.expand();
+            if (expandedFactor.isZero()) {
+                return MathValue.ZERO;
+            }
+            ObjectImmutableList<Expression> factors = expandedFactor instanceof AddExpression addition
+                    ? new ObjectImmutableList<>(addition.getTerms())
+                    : ObjectImmutableList.of(expandedFactor);
+            if (factors.isEmpty()) {
+                return MathValue.ZERO;
+            }
+            ObjectArrayList<Expression> expanded = new ObjectArrayList<>(terms.size() * factors.size());
+            for (Expression product : terms) {
+                for (Expression term : factors) {
+                    if (SimplificationUtils.isOne(product)) {
+                        if (!term.isZero()) {
+                            expanded.add(term);
+                        }
+                    } else {
+                        appendProducts(product, term, expanded);
+                    }
+                }
+            }
+            terms = expanded;
+            if (terms.isEmpty()) {
+                return MathValue.ZERO;
+            }
+        }
+        if (terms.size() == 1) {
+            return terms.get(0);
+        }
+        return DelegatedCalculation.combine(AddExpression.of(terms.toArray(Expression[]::new)), UnaryOperator.identity());
+    }
+
+    private static void appendProducts(@NotNull Expression left, @NotNull Expression right, @NotNull List<Expression> result) {
+        if (left instanceof AddExpression addition) {
+            for (Expression term : addition.getTerms()) {
+                appendProducts(term, right, result);
+            }
+            return;
+        }
+        if (right instanceof AddExpression addition) {
+            for (Expression term : addition.getTerms()) {
+                appendProducts(left, term, result);
+            }
+            return;
+        }
+        Expression product = MultiplyExpression.of(left, right);
+        if (!product.isZero()) {
+            result.add(product);
         }
     }
 
@@ -190,6 +261,7 @@ public class MultiplyExpression implements DelegatedCalculation {
     }
 
     @Override
+    @NotNull
     public String toString() {
         return Operators.debugString("Multiply", this.terms);
     }
@@ -208,6 +280,10 @@ public class MultiplyExpression implements DelegatedCalculation {
 
     @Override
     public int hashCode() {
-        return Objects.hash(this.terms);
+        int hash = 0;
+        for (Expression term : this.terms) {
+            hash += Integer.rotateLeft(term.hashCode(), 16);
+        }
+        return hash;
     }
 }

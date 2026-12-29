@@ -1,5 +1,6 @@
 package net.george.maths.api.calculation.evaluator;
 
+import com.google.common.base.Preconditions;
 import net.george.maths.api.Context;
 import net.george.maths.api.MathValue;
 import net.george.maths.api.basic.Expression;
@@ -15,9 +16,10 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.MathContext;
 import java.math.RoundingMode;
+import java.util.function.UnaryOperator;
 
 @NonExtendable
-public class PowerEvaluator implements Evaluator {
+public class PowerEvaluator implements Evaluator<PowerExpression> {
     static final PowerEvaluator INSTANCE = new PowerEvaluator();
 
     private PowerEvaluator() {
@@ -107,6 +109,13 @@ public class PowerEvaluator implements Evaluator {
         } else {
             return Fraction.of(n, d);
         }
+    }
+
+    @Override
+    @NotNull
+    public PowerExpression combine(@NotNull EvaluationContext context, @NotNull UnaryOperator<Expression> transformer) {
+        Preconditions.checkState(context.getExpressions().size() == 2, "There must be exactly two expressions");
+        return PowerExpression.of(context.getExpressions().get(0), context.getExpressions().get(1));
     }
 
     @Nullable

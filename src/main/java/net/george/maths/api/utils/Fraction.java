@@ -1,5 +1,7 @@
 package net.george.maths.api.utils;
 
+import net.george.maths.natives.NativeConfig;
+import net.george.maths.natives.NativeLoader;
 import org.jetbrains.annotations.NotNull;
 
 import java.math.BigDecimal;
@@ -8,8 +10,12 @@ import java.math.RoundingMode;
 import java.util.Objects;
 
 public final class Fraction implements Comparable<Fraction> {
-    public static final Fraction ZERO = of(0, 1);
-    public static final Fraction ONE = of(1, 1);
+    static {
+        NativeLoader.load();
+    }
+
+    public static final Fraction ZERO = ofUnreduced(BigInteger.ZERO, BigInteger.ONE);
+    public static final Fraction ONE = ofUnreduced(BigInteger.ONE, BigInteger.ONE);
 
     private final BigInteger numerator;
     private final BigInteger denominator;
@@ -63,7 +69,6 @@ public final class Fraction implements Comparable<Fraction> {
         if (negative) {
             numerator = numerator.negate();
         }
-
         return of(numerator, denominator);
     }
 
@@ -112,7 +117,7 @@ public final class Fraction implements Comparable<Fraction> {
         if (this.numerator.signum() == 0) {
             throw new ArithmeticException("The fraction has a numerator of 0, cannot get the reciprocal!");
         }
-        return Fraction.of(this.denominator, this.numerator);
+        return Fraction.ofUnreduced(this.denominator, this.numerator);
     }
 
     @NotNull
@@ -123,7 +128,7 @@ public final class Fraction implements Comparable<Fraction> {
             throw new ArithmeticException("Denominator cannot be 0");
         }
         if (numerator.equals(BigInteger.ZERO)) {
-            return ofUnreduced(BigInteger.ZERO, BigInteger.ONE);
+            return ZERO;
         }
 
         if (denominator.signum() < 0) {
@@ -144,7 +149,7 @@ public final class Fraction implements Comparable<Fraction> {
 
     @NotNull
     public Fraction abs() {
-        return Fraction.of(this.numerator.abs(), this.denominator.abs());
+        return Fraction.ofUnreduced(this.numerator.abs(), this.denominator);
     }
 
     @NotNull
@@ -159,15 +164,24 @@ public final class Fraction implements Comparable<Fraction> {
 
     @NotNull
     public Fraction add(@NotNull Fraction fraction) {
-        BigInteger leftN = this.numerator;
-        BigInteger leftD = this.denominator;
-        BigInteger rightN = fraction.numerator;
-        BigInteger rightD = fraction.denominator;
+        if (NativeConfig.FractionConfig.add(this, fraction)) {
+            byte[][] result = nativeAdd(
+                    this.numerator.toByteArray(), this.denominator.toByteArray(),
+                    fraction.numerator.toByteArray(), fraction.denominator.toByteArray());
+            return Fraction.ofUnreduced(new BigInteger(result[0]), new BigInteger(result[1]));
+        } else {
+            BigInteger leftN = this.numerator;
+            BigInteger leftD = this.denominator;
+            BigInteger rightN = fraction.numerator;
+            BigInteger rightD = fraction.denominator;
 
-        BigInteger numerator = leftN.multiply(rightD).add(rightN.multiply(leftD));
-        BigInteger denominator = leftD.multiply(rightD);
-        return Fraction.of(numerator, denominator);
+            BigInteger numerator = leftN.multiply(rightD).add(rightN.multiply(leftD));
+            BigInteger denominator = leftD.multiply(rightD);
+            return Fraction.of(numerator, denominator);
+        }
     }
+
+    private static native byte[][] nativeAdd(byte[] leftN, byte[] leftD, byte[] rightN, byte[] rightD);
 
     @NotNull
     public Fraction subtract(@NotNull Fraction fraction) {
@@ -176,11 +190,28 @@ public final class Fraction implements Comparable<Fraction> {
 
     @NotNull
     public Fraction multiply(@NotNull Fraction fraction) {
-        return Fraction.of(
-                this.numerator.multiply(fraction.numerator),
-                this.denominator.multiply(fraction.denominator)
-        );
+        if (NativeConfig.FractionConfig.multiply(this, fraction)) {
+            byte[][] result = nativeMultiply(
+                    this.numerator.toByteArray(), this.denominator.toByteArray(),
+                    fraction.numerator.toByteArray(), fraction.denominator.toByteArray());
+            return Fraction.ofUnreduced(new BigInteger(result[0]), new BigInteger(result[1]));
+        } else {
+            BigInteger leftN = this.numerator;
+            BigInteger leftD = this.denominator;
+            BigInteger rightN = fraction.numerator;
+            BigInteger rightD = fraction.denominator;
+
+            BigInteger gcd1 = leftN.abs().gcd(rightD);
+            BigInteger gcd2 = rightN.abs().gcd(leftD);
+
+            return Fraction.ofUnreduced(
+                    leftN.divide(gcd1).multiply(rightN.divide(gcd2)),
+                    leftD.divide(gcd2).multiply(rightD.divide(gcd1))
+            );
+        }
     }
+
+    private static native byte[][] nativeMultiply(byte[] leftN, byte[] leftD, byte[] rightN, byte[] rightD);
 
     @NotNull
     public Fraction divide(@NotNull Fraction fraction) {
@@ -189,18 +220,25 @@ public final class Fraction implements Comparable<Fraction> {
 
     @NotNull
     public Fraction power(@NotNull BigInteger exponent) {
-        if (exponent.bitLength() > 31) {
+        int power = exponent.intValueExact();
+        if (power == Integer.MIN_VALUE) {
             throw new ArithmeticException("The exponent is too big!");
         }
-
-        if (exponent.signum() > 0) {
-            return Fraction.of(this.numerator.pow(exponent.intValueExact()), this.denominator.pow(exponent.intValueExact()));
-        } else if (exponent.signum() == 0) {
+        if (power == 0) {
             return ONE;
-        } else {
+        }
+        if (power < 0) {
             return this.reciprocal().power(exponent.abs());
         }
+        if (NativeConfig.FractionConfig.power(Math.max(this.numerator.bitLength(), this.denominator.bitLength()), power)) {
+            byte[][] result = nativePower(this.numerator.toByteArray(), this.denominator.toByteArray(), power);
+            return Fraction.ofUnreduced(new BigInteger(result[0]), new BigInteger(result[1]));
+        } else {
+            return Fraction.ofUnreduced(this.numerator.pow(power), this.denominator.pow(power));
+        }
     }
+
+    private static native byte[][] nativePower(byte[] numerator, byte[] denominator, int exponent);
 
     @NotNull
     public BigDecimal toBigDecimal(int scale, @NotNull RoundingMode mode) {
@@ -212,6 +250,7 @@ public final class Fraction implements Comparable<Fraction> {
     }
 
     @Override
+    @NotNull
     public String toString() {
         if (this.denominator.equals(BigInteger.ONE)) {
             return "Fraction(" + this.numerator + ")";

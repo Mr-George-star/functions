@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
 import net.george.maths.api.ArithmeticExpression;
 import net.george.maths.api.Context;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
 import java.util.List;
@@ -13,25 +14,27 @@ import java.util.stream.Collectors;
 public final class IntersectSet implements MathSet {
     private final ObjectSet<MathSet> sets;
 
-    private IntersectSet(List<MathSet> sets) {
+    private IntersectSet(@NotNull List<MathSet> sets) {
         this.sets = new ObjectOpenHashSet<>(sets);
     }
 
-    public static IntersectSet of(List<MathSet> sets) {
+    @NotNull
+    public static IntersectSet of(@NotNull List<MathSet> sets) {
         return new IntersectSet(sets);
     }
 
-    public static IntersectSet of(MathSet... sets) {
+    @NotNull
+    public static IntersectSet of(@NotNull MathSet... sets) {
         return of(Arrays.stream(sets).toList());
     }
 
     @Override
-    public boolean contains(Context context, ArithmeticExpression element) {
+    public boolean contains(@NotNull Context context, @NotNull ArithmeticExpression element) {
         return this.sets.stream().allMatch(set -> set.contains(context, element));
     }
 
     @Override
-    public boolean isEmpty(Context context) {
+    public boolean isEmpty(@NotNull Context context) {
         return this.sets.isEmpty() || this.sets.stream().anyMatch(set -> set.isEmpty(context));
     }
 
@@ -55,6 +58,7 @@ public final class IntersectSet implements MathSet {
     }
 
     @Override
+    @NotNull
     public String toString() {
         return this.sets.stream().map(Object::toString).collect(Collectors.joining("∩"));
     }

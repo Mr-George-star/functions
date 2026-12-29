@@ -14,6 +14,10 @@ public interface Expression extends ArithmeticExpression {
     @NotNull
     Expression simplify();
 
+    @Override
+    @NotNull
+    Expression expand();
+
     @NotNull
     Expression reciprocal();
 

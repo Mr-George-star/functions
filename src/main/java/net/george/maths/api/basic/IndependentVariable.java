@@ -50,6 +50,7 @@ public class IndependentVariable {
     }
 
     @Override
+    @NotNull
     public String toString() {
         return "ISymbol(" + this.symbol + ")";
     }

@@ -5,7 +5,6 @@ import it.unimi.dsi.fastutil.objects.ObjectSets;
 import net.george.maths.api.*;
 import net.george.maths.api.basic.Expression;
 import net.george.maths.api.basic.Monomial;
-import net.george.maths.api.basic.ReciprocalExpression;
 import net.george.maths.api.calculation.MultiplyExpression;
 import net.george.maths.api.sign.Sign;
 import net.george.maths.api.utils.PowerPair;
@@ -59,12 +58,6 @@ public final class SymbolValue extends AbstractSymbolValue implements Monomial {
     @NotNull
     public Expression evaluate(@NotNull Context context) {
         return context.getValue(this).orElse(this);
-    }
-
-    @Override
-    @NotNull
-    public Expression reciprocal() {
-        return ReciprocalExpression.of(this);
     }
 
     @Override

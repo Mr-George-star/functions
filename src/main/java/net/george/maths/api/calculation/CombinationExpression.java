@@ -4,7 +4,7 @@ import net.george.maths.api.AlgebraicCalculation;
 import net.george.maths.api.Context;
 import net.george.maths.api.MathValue;
 import net.george.maths.api.basic.Expression;
-import net.george.maths.api.basic.ReciprocalExpression;
+import net.george.maths.api.basic.FractionExpression;
 import net.george.maths.api.feature.UnsupportedInEquation;
 import net.george.maths.api.sign.Sign;
 import net.george.maths.api.utils.ExpressionValidator;
@@ -41,7 +41,7 @@ public class CombinationExpression implements AlgebraicCalculation, UnsupportedI
     public Expression evaluate(@NotNull Context context) {
         return MultiplyExpression.of(
                 FactorialExpression.of(this.n),
-                ReciprocalExpression.of(MultiplyExpression.of(
+                FractionExpression.reciprocal(MultiplyExpression.of(
                         FactorialExpression.of(this.k),
                         FactorialExpression.of(
                                 ExpressionValidator.requireInteger(AddExpression.subtract(this.n, this.k).evaluate(context))
@@ -65,12 +65,6 @@ public class CombinationExpression implements AlgebraicCalculation, UnsupportedI
     @NotNull
     public Expression negate() {
         return MultiplyExpression.of(MathValue.NEGATIVE_ONE, this);
-    }
-
-    @Override
-    @NotNull
-    public Expression reciprocal() {
-        return ReciprocalExpression.of(this);
     }
 
     @Override

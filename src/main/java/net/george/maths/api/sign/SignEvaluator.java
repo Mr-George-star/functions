@@ -67,9 +67,11 @@ public class SignEvaluator {
         if (eExponent instanceof IntegerValue iEx) {
             if (iEx.getValue().testBit(0)) {
                 return base;
-            } else {
-                return Sign.NON_NEGATIVE;
             }
+            return switch (base) {
+                case POSITIVE, NEGATIVE -> Sign.POSITIVE;
+                default -> Sign.NON_NEGATIVE;
+            };
         }
         if (base == Sign.POSITIVE) {
             return Sign.POSITIVE;

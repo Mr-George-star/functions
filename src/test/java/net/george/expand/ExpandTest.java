@@ -49,7 +49,7 @@ abstract class ExpandTest {
         };
     }
 
-    protected static PowerExpression power(Expression base, long exponent) {
+    protected static Expression power(Expression base, long exponent) {
         return PowerExpression.of(base, n(exponent));
     }
 

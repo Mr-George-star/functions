@@ -6,7 +6,6 @@ import net.george.maths.api.Context;
 import net.george.maths.api.MathValue;
 import net.george.maths.api.basic.Expression;
 import net.george.maths.api.basic.IndependentVariable;
-import net.george.maths.api.basic.ReciprocalExpression;
 import net.george.maths.api.basic.range.DiscreteRange;
 import net.george.maths.api.calculation.evaluator.EvaluationContext;
 import net.george.maths.api.calculation.evaluator.Evaluator;
@@ -84,12 +83,6 @@ public abstract class IteratedOperationExpression<T extends DelegatedCalculation
     @NotNull
     public Expression negate() {
         return MultiplyExpression.of(MathValue.NEGATIVE_ONE, this);
-    }
-
-    @Override
-    @NotNull
-    public Expression reciprocal() {
-        return ReciprocalExpression.of(this);
     }
 
     @Override

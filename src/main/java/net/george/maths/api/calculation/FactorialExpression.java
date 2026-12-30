@@ -2,7 +2,6 @@ package net.george.maths.api.calculation;
 
 import net.george.maths.api.*;
 import net.george.maths.api.basic.Expression;
-import net.george.maths.api.basic.ReciprocalExpression;
 import net.george.maths.api.feature.UnsupportedInEquation;
 import net.george.maths.api.sign.Sign;
 import net.george.maths.api.value.IntegerValue;
@@ -55,12 +54,6 @@ public class FactorialExpression implements AlgebraicCalculation, UnsupportedInE
     @NotNull
     public Expression negate() {
         return MultiplyExpression.of(MathValue.NEGATIVE_ONE, this);
-    }
-
-    @Override
-    @NotNull
-    public Expression reciprocal() {
-        return ReciprocalExpression.of(this);
     }
 
     @Override

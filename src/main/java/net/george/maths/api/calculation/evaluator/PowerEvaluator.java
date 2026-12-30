@@ -115,7 +115,8 @@ public class PowerEvaluator implements Evaluator<PowerExpression> {
     @NotNull
     public PowerExpression combine(@NotNull EvaluationContext context, @NotNull UnaryOperator<Expression> transformer) {
         Preconditions.checkState(context.getExpressions().size() == 2, "There must be exactly two expressions");
-        return PowerExpression.of(context.getExpressions().get(0), context.getExpressions().get(1));
+        Preconditions.checkState(context.getExpressions().get(1).getSign().isNonNegative(), "The exponent must be non-negative");
+        return (PowerExpression) PowerExpression.of(context.getExpressions().get(0), context.getExpressions().get(1));
     }
 
     @Nullable

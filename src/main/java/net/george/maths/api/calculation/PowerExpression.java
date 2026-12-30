@@ -14,6 +14,7 @@ import net.george.maths.api.sign.Sign;
 import net.george.maths.api.sign.SignEvaluator;
 import net.george.maths.api.utils.Fraction;
 import net.george.maths.api.utils.PowerPair;
+import net.george.maths.api.utils.SimplificationUtils;
 import net.george.maths.api.value.IntegerValue;
 import net.george.maths.api.value.RationalValue;
 import net.george.maths.api.value.symbol.SymbolValue;
@@ -94,7 +95,14 @@ public class PowerExpression implements DelegatedCalculation<PowerExpression, Ev
     }
 
     @NotNull
-    public static PowerExpression of(@NotNull Expression base, @NotNull Expression exponent) {
+    public static Expression of(@NotNull Expression base, @NotNull Expression exponent) {
+        if (exponent.getSign().isDefinitelyNegative()) {
+            PowerEvaluator.checkExponent(exponent);
+            return FractionExpression.reciprocal(of(base, exponent.negate().evaluate(Context.create())));
+        }
+        if (SimplificationUtils.isOne(exponent.simplify())) {
+            return base;
+        }
         return new PowerExpression(base, exponent);
     }
 
@@ -196,12 +204,6 @@ public class PowerExpression implements DelegatedCalculation<PowerExpression, Ev
         } else {
             return this;
         }
-    }
-
-    @Override
-    @NotNull
-    public Expression reciprocal() {
-        return ReciprocalExpression.of(this);
     }
 
     @Override

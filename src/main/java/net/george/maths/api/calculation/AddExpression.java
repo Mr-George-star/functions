@@ -5,7 +5,6 @@ import net.george.maths.api.*;
 import net.george.maths.api.basic.Monomial;
 import net.george.maths.api.basic.MonomialExpression;
 import net.george.maths.api.basic.Expression;
-import net.george.maths.api.basic.ReciprocalExpression;
 import net.george.maths.api.calculation.evaluator.*;
 import net.george.maths.api.calculation.operator.Operators;
 import net.george.maths.api.sign.Sign;
@@ -123,12 +122,6 @@ public final class AddExpression implements DelegatedCalculation<AddExpression, 
             return terms.get(0);
         }
         return DelegatedCalculation.combine(AddExpression.of(terms.toArray(Expression[]::new)), UnaryOperator.identity());
-    }
-
-    @Override
-    @NotNull
-    public Expression reciprocal() {
-        return ReciprocalExpression.of(this);
     }
 
     @Override

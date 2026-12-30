@@ -3,10 +3,11 @@ package net.george.maths.api.value.symbol;
 import net.george.maths.api.ArithmeticExpression;
 import net.george.maths.api.Context;
 import net.george.maths.api.basic.Expression;
+import net.george.maths.api.basic.FractionExpression;
 import net.george.maths.api.basic.InfinityExpression;
-import net.george.maths.api.basic.ReciprocalExpression;
 import net.george.maths.api.sign.Sign;
 import net.george.maths.api.utils.ComparisonResult;
+import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -40,6 +41,7 @@ public final class SetSymbolValue<T extends Expression> extends AbstractSymbolVa
         return this.value;
     }
 
+    @CheckReturnValue
     @NotNull
     public SetSymbolValue<T> updateValue(@NotNull T value) {
         return of(this.symbol, value);
@@ -54,7 +56,7 @@ public final class SetSymbolValue<T extends Expression> extends AbstractSymbolVa
     @Override
     @NotNull
     public Expression reciprocal() {
-        return ReciprocalExpression.of(this.value);
+        return FractionExpression.reciprocal(this.value);
     }
 
     @Override

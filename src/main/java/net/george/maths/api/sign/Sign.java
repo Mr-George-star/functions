@@ -21,7 +21,7 @@ public enum Sign {
         }
     }
 
-    @SuppressWarnings("DuplicateBranchesInSwitch")
+    @SuppressWarnings("DuplicatedCode")
     @NotNull
     public static Sign with(@NotNull Sign a, @NotNull Sign b) {
         return switch (a) {
@@ -43,19 +43,15 @@ public enum Sign {
                 default -> UNKNOWN;
             };
             case NON_NEGATIVE -> switch (b) {
-                case POSITIVE -> NON_NEGATIVE;
+                case POSITIVE, NON_NEGATIVE -> NON_NEGATIVE;
                 case NEGATIVE -> NON_POSITIVE;
                 case ZERO -> ZERO;
-                case NON_NEGATIVE -> NON_NEGATIVE;
-                case NON_POSITIVE -> UNKNOWN;
                 default -> UNKNOWN;
             };
             case NON_POSITIVE -> switch (b) {
-                case POSITIVE -> NON_POSITIVE;
+                case POSITIVE, NON_POSITIVE -> NON_POSITIVE;
                 case NEGATIVE -> NON_NEGATIVE;
                 case ZERO -> ZERO;
-                case NON_NEGATIVE -> UNKNOWN;
-                case NON_POSITIVE -> NON_POSITIVE;
                 default -> UNKNOWN;
             };
             default -> UNKNOWN;

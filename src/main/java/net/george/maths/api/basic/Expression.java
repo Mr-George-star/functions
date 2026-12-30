@@ -19,7 +19,9 @@ public interface Expression extends ArithmeticExpression {
     Expression expand();
 
     @NotNull
-    Expression reciprocal();
+    default Expression reciprocal() {
+        return FractionExpression.reciprocal(this);
+    }
 
     @NotNull
     Expression negate();

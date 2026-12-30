@@ -128,12 +128,6 @@ public class MonomialExpression implements Expression, AlgebraContainer, Monomia
 
     @Override
     @NotNull
-    public Expression reciprocal() {
-        return ReciprocalExpression.of(this);
-    }
-
-    @Override
-    @NotNull
     public Sign getSign() {
         if (this.containsAlgebra()) {
             return Sign.UNKNOWN;

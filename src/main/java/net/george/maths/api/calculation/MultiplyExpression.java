@@ -2,10 +2,7 @@ package net.george.maths.api.calculation;
 
 import it.unimi.dsi.fastutil.objects.*;
 import net.george.maths.api.*;
-import net.george.maths.api.basic.Monomial;
-import net.george.maths.api.basic.MonomialExpression;
-import net.george.maths.api.basic.Expression;
-import net.george.maths.api.basic.ReciprocalExpression;
+import net.george.maths.api.basic.*;
 import net.george.maths.api.calculation.evaluator.*;
 import net.george.maths.api.calculation.operator.Operators;
 import net.george.maths.api.sign.Sign;
@@ -79,9 +76,32 @@ public final class MultiplyExpression implements DelegatedCalculation<MultiplyEx
         Object2ObjectOpenHashMap<Expression, Integer> powers = new Object2ObjectOpenHashMap<>();
         List<Expression> unresolvable = new ArrayList<>();
         for (Expression term : multiplication.terms) {
-            if (term instanceof ReciprocalExpression reciprocal) {
-                // Transitional support until ReciprocalExpression is removed
-                powers.merge(reciprocal.reciprocal(), -1, Math::addExact);
+            if (term instanceof FractionExpression fraction) {
+                boolean isNumeratorMonomial = false;
+                boolean isDenominatorMonomial = false;
+                if (fraction.getNumerator() instanceof Monomial monomial) {
+                    if (monomial.isMonomialized()) {
+                        isNumeratorMonomial = true;
+                        coefficient = Operators.multiply(coefficient, monomial.getCoefficient().orElseThrow());
+                        monomial.getPowers().orElseThrow().forEach(pair -> powers.merge(pair.getBase(), pair.getExponent(), Math::addExact));
+                    }
+                }
+                if (fraction.getDenominator() instanceof Monomial monomial) {
+                    if (monomial.isMonomialized()) {
+                        isDenominatorMonomial = true;
+                        coefficient = Operators.multiply(coefficient, monomial.getCoefficient().orElseThrow().reciprocal());
+                        monomial.getPowers().orElseThrow().forEach(pair -> powers.merge(pair.getBase(), Math.negateExact(pair.getExponent()), Math::addExact));
+                    }
+                }
+                if (isNumeratorMonomial && isDenominatorMonomial) {
+                    continue;
+                } else if (isNumeratorMonomial) {
+                    unresolvable.add(FractionExpression.reciprocal(fraction.getDenominator()));
+                } else if (isDenominatorMonomial) {
+                    unresolvable.add(fraction.getNumerator());
+                } else {
+                    unresolvable.add(fraction);
+                }
             } else if (term instanceof MathValue<?> value) {
                 coefficient = Operators.multiply(coefficient, value);
             } else if (term instanceof AddExpression addition) {
@@ -208,12 +228,6 @@ public final class MultiplyExpression implements DelegatedCalculation<MultiplyEx
         if (!product.isZero()) {
             result.add(product);
         }
-    }
-
-    @Override
-    @NotNull
-    public Expression reciprocal() {
-        return ReciprocalExpression.of(this);
     }
 
     @Override

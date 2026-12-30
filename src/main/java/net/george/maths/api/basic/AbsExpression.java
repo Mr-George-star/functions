@@ -82,12 +82,6 @@ public class AbsExpression implements Expression {
 
     @Override
     @NotNull
-    public Expression reciprocal() {
-        return ReciprocalExpression.of(this);
-    }
-
-    @Override
-    @NotNull
     public Sign getSign() {
         return Sign.NON_NEGATIVE;
     }

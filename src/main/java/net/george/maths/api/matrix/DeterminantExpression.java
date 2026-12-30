@@ -4,16 +4,16 @@ import net.george.maths.api.ArithmeticExpression;
 import net.george.maths.api.Context;
 import net.george.maths.api.MathValue;
 import net.george.maths.api.basic.Expression;
-import net.george.maths.api.basic.ReciprocalExpression;
 import net.george.maths.api.calculation.AddExpression;
 import net.george.maths.api.calculation.MultiplyExpression;
 import net.george.maths.api.sign.Sign;
 import net.george.maths.api.utils.ComparisonResult;
-import net.george.maths.api.utils.ExpressionComparisonUtils;
+import net.george.maths.api.utils.SimplificationUtils;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 public class DeterminantExpression extends AbstractMatrixExpression<DeterminantExpression> implements Expression {
     private DeterminantExpression(@NotNull Expression[][] entries) {
@@ -76,24 +76,9 @@ public class DeterminantExpression extends AbstractMatrixExpression<DeterminantE
                             MultiplyExpression.of(result[0][1], result[1][0]))
                     .simplify();
         }
-
-        for (int i = 0; i < n; i++) {
-            boolean allZero = true;
-            for (Expression expression : result[i]) {
-                if (!expression.isZero()) {
-                    allZero = false;
-                    break;
-                }
-            }
-            if (allZero) {
-                return MathValue.ZERO;
-            }
-
-            for (int i1 = i + 1; i1 < n; i1++) {
-                if (ExpressionComparisonUtils.areProportional(List.of(result[i]), List.of(result[i1]))) {
-                    return MathValue.ZERO;
-                }
-            }
+        Optional<MathValue<?>> simplificationEntries = simplifyFrom(n, result);
+        if (simplificationEntries.isPresent()) {
+            return simplificationEntries.get();
         }
 
         Expression[][] columns = new Expression[m][n];
@@ -102,39 +87,41 @@ public class DeterminantExpression extends AbstractMatrixExpression<DeterminantE
                 columns[j][i] = result[i][j];
             }
         }
+        Optional<MathValue<?>> simplificationColumns = simplifyFrom(m, columns);
+        if (simplificationColumns.isPresent()) {
+            return simplificationColumns.get();
+        }
+        return of(result);
+    }
 
-        for (int j = 0; j < m; j++) {
-            boolean allZero = true;
-
-            for (Expression expression : columns[j]) {
-                if (!expression.isZero()) {
-                    allZero = false;
-                    break;
-                }
+    private static boolean isZeroVector(@NotNull Expression[] vector) {
+        for (Expression expression : vector) {
+            if (!expression.isZero()) {
+                return false;
             }
-            if (allZero) {
-                return MathValue.ZERO;
-            }
+        }
+        return true;
+    }
 
-            for (int j1 = j + 1; j1 < m; j1++) {
-                if (ExpressionComparisonUtils.areProportional(List.of(columns[j]), List.of(columns[j1]))) {
-                    return MathValue.ZERO;
+    @NotNull
+    private static Optional<MathValue<?>> simplifyFrom(int sideLength, @NotNull Expression[][] vectors) {
+        for (int j = 0; j < sideLength; j++) {
+            if (isZeroVector(vectors[j])) {
+                return Optional.of(MathValue.ZERO);
+            }
+            for (int j1 = j + 1; j1 < sideLength; j1++) {
+                if (SimplificationUtils.findProportion(List.of(vectors[j]), List.of(vectors[j1])).isPresent()) {
+                    return Optional.of(MathValue.ZERO);
                 }
             }
         }
-        return of(result);
+        return Optional.empty();
     }
 
     @Override
     @NotNull
     public Expression expand() {
         return this;
-    }
-
-    @Override
-    @NotNull
-    public Expression reciprocal() {
-        return ReciprocalExpression.of(this);
     }
 
     @Override

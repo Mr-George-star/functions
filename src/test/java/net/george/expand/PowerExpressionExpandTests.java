@@ -70,10 +70,9 @@ public class PowerExpressionExpandTests extends ExpandTest {
     }
 
     @Test
-    void test12NegativeExponentOfAProductRemainsAReciprocalPower() {
-        assertExpanded(power(multiply(X, Y), -2), power(multiply(X, Y), -2));
+    void test12PowerOfASumIsExpanded() {
+        assertExpanded(add(power(X, 2), multiply(n(2), X, Y), power(Y, 2)), power(add(X, Y), 2));
     }
-
     @Test
     void test13SymbolicExponentIsNotExpandedAsARepeatedProduct() {
         assertExpanded(PowerExpression.of(X, Y), PowerExpression.of(X, Y));

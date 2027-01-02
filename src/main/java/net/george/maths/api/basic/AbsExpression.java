@@ -81,6 +81,11 @@ public class AbsExpression implements Expression {
     }
 
     @Override
+    public boolean isConstant() {
+        return this.value.isConstant();
+    }
+
+    @Override
     @NotNull
     public Sign getSign() {
         return Sign.NON_NEGATIVE;

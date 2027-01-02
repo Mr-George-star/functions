@@ -7,15 +7,15 @@ import java.util.Objects;
 
 public final class PowerPair {
     private final SymbolValue base;
-    private final Integer exponent;
+    private final int exponent;
 
-    private PowerPair(@NotNull SymbolValue base, @NotNull Integer exponent) {
+    private PowerPair(@NotNull SymbolValue base, int exponent) {
         this.base = base;
         this.exponent = exponent;
     }
 
     @NotNull
-    public static PowerPair of(@NotNull SymbolValue base, @NotNull Integer exponent) {
+    public static PowerPair of(@NotNull SymbolValue base, int exponent) {
         return new PowerPair(base, exponent);
     }
 
@@ -29,8 +29,7 @@ public final class PowerPair {
         return this.base;
     }
 
-    @NotNull
-    public Integer getExponent() {
+    public int getExponent() {
         return this.exponent;
     }
 

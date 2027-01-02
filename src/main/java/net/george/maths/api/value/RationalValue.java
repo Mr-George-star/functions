@@ -1,6 +1,7 @@
 package net.george.maths.api.value;
 
 import net.george.maths.api.MathValue;
+import net.george.maths.api.basic.Expression;
 import net.george.maths.api.sign.Sign;
 import net.george.maths.api.utils.Fraction;
 import org.jetbrains.annotations.NotNull;
@@ -65,6 +66,12 @@ public final class RationalValue implements MathValue<Fraction> {
     @Override
     public boolean isOne() {
         return this.fraction.isOne();
+    }
+
+    @Override
+    @NotNull
+    public Expression getDenominatorProduct() {
+        return MathValue.wrap(BigInteger.ONE, this.fraction.getDenominator());
     }
 
     @Override

@@ -1,5 +1,8 @@
 package net.george.maths.api.value.symbol;
 
+import it.unimi.dsi.fastutil.objects.ObjectSet;
+import it.unimi.dsi.fastutil.objects.ObjectSets;
+import net.george.maths.api.VariableExpression;
 import net.george.maths.api.ArithmeticExpression;
 import net.george.maths.api.Context;
 import net.george.maths.api.basic.Expression;
@@ -11,6 +14,7 @@ import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
+import java.util.OptionalInt;
 
 public final class SetSymbolValue<T extends Expression> extends AbstractSymbolValue {
     private final SymbolValue symbol;
@@ -54,6 +58,11 @@ public final class SetSymbolValue<T extends Expression> extends AbstractSymbolVa
     }
 
     @Override
+    public boolean isConstant() {
+        return this.value.isConstant();
+    }
+
+    @Override
     @NotNull
     public Expression reciprocal() {
         return FractionExpression.reciprocal(this.value);
@@ -73,12 +82,6 @@ public final class SetSymbolValue<T extends Expression> extends AbstractSymbolVa
 
     @Override
     @NotNull
-    public String toString() {
-        return this.symbol + "=" + this.value;
-    }
-
-    @Override
-    @NotNull
     public ComparisonResult compareTo(@NotNull Context context, @NotNull ArithmeticExpression other) {
         if (other instanceof InfinityExpression infinity) {
             return infinity.isPositive() ? ComparisonResult.LESS : ComparisonResult.GREATER;
@@ -88,6 +91,31 @@ public final class SetSymbolValue<T extends Expression> extends AbstractSymbolVa
             return ComparisonResult.UNKNOWN;
         }
         return this.value.compareTo(context, evaluated);
+    }
+
+    @Override
+    public boolean containsAlgebra() {
+        return VariableExpression.containsAlgebra(this.value);
+    }
+
+    @Override
+    @NotNull
+    public OptionalInt getHighestDegree() {
+        if (this.value instanceof VariableExpression expression) {
+            return expression.getHighestDegree();
+        } else {
+            return OptionalInt.of(0);
+        }
+    }
+
+    @Override
+    @NotNull
+    public ObjectSet<SymbolValue> getVariables() {
+        if (this.value instanceof SymbolValue variable) {
+            return ObjectSet.of(variable);
+        } else {
+            return ObjectSets.emptySet();
+        }
     }
 
     @Override
@@ -102,6 +130,12 @@ public final class SetSymbolValue<T extends Expression> extends AbstractSymbolVa
     @Override
     public int hashCode() {
         return Objects.hash(this.symbol, this.value);
+    }
+
+    @Override
+    @NotNull
+    public String toString() {
+        return this.symbol + "=" + this.value;
     }
 
     public static final class Factory<T extends Expression> {

@@ -1,7 +1,7 @@
 package net.george.maths.api.basic;
 
 import it.unimi.dsi.fastutil.objects.*;
-import net.george.maths.api.AlgebraContainer;
+import net.george.maths.api.VariableExpression;
 import net.george.maths.api.Context;
 import net.george.maths.api.MathValue;
 import net.george.maths.api.calculation.MultiplyExpression;
@@ -16,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.*;
 import java.util.stream.Collectors;
 
-public class MonomialExpression implements Expression, AlgebraContainer, Monomial {
+public class MonomialExpression implements Expression, VariableExpression, Monomial {
     private final MathValue<?> coefficient;
     private final Object2ObjectOpenHashMap<SymbolValue, Integer> powers;
     private final ObjectSet<PowerPair> powerSet;
@@ -105,6 +105,9 @@ public class MonomialExpression implements Expression, AlgebraContainer, Monomia
     @Override
     @NotNull
     public Expression evaluate(@NotNull Context context) {
+        if (context.isEmpty()) {
+            return this;
+        }
         List<Expression> expressions = new ArrayList<>();
         expressions.add(this.coefficient);
         Object2ObjectMaps.fastForEach(this.powers, entry ->
@@ -127,6 +130,17 @@ public class MonomialExpression implements Expression, AlgebraContainer, Monomia
     }
 
     @Override
+    public boolean isConstant() {
+        return this.powers.isEmpty();
+    }
+
+    @Override
+    @NotNull
+    public Expression negate() {
+        return of(this.coefficient.negate(), this.powers);
+    }
+
+    @Override
     @NotNull
     public Sign getSign() {
         if (this.containsAlgebra()) {
@@ -138,13 +152,29 @@ public class MonomialExpression implements Expression, AlgebraContainer, Monomia
 
     @Override
     @NotNull
-    public Expression negate() {
-        return of(this.coefficient.negate(), this.powers);
+    public Expression getDenominatorProduct() {
+        return this.coefficient.getDenominatorProduct();
     }
 
     @Override
     public boolean containsAlgebra() {
         return !this.powers.isEmpty();
+    }
+
+    @Override
+    @NotNull
+    public OptionalInt getHighestDegree() {
+        if (this.powers.isEmpty()) {
+            return OptionalInt.of(0);
+        } else {
+            return OptionalInt.of(this.powers.values().stream().mapToInt(Integer::intValue).max().orElse(1));
+        }
+    }
+
+    @Override
+    @NotNull
+    public ObjectSet<SymbolValue> getVariables() {
+        return this.powers.keySet();
     }
 
     @Override

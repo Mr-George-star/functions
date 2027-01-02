@@ -2,12 +2,13 @@ package net.george.maths.api.basic;
 
 import net.george.maths.api.ArithmeticExpression;
 import net.george.maths.api.Context;
+import net.george.maths.api.feature.UnsupportedInEquation;
 import net.george.maths.api.utils.ComparisonResult;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
-public final class InfinityExpression implements ArithmeticExpression {
+public final class InfinityExpression implements ArithmeticExpression, UnsupportedInEquation {
     private static final InfinityExpression POSITIVE_INFINITY = new InfinityExpression(true);
     private static final InfinityExpression NEGATIVE_INFINITY = new InfinityExpression(false);
 
@@ -47,6 +48,11 @@ public final class InfinityExpression implements ArithmeticExpression {
     @NotNull
     public ArithmeticExpression expand() {
         return this;
+    }
+
+    @Override
+    public boolean isConstant() {
+        return true;
     }
 
     @Override

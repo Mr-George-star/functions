@@ -1,14 +1,18 @@
 package net.george.maths.api.calculation;
 
+import it.unimi.dsi.fastutil.objects.ObjectSet;
+import it.unimi.dsi.fastutil.objects.ObjectSets;
 import net.george.maths.api.*;
 import net.george.maths.api.basic.Expression;
 import net.george.maths.api.feature.UnsupportedInEquation;
 import net.george.maths.api.sign.Sign;
 import net.george.maths.api.value.IntegerValue;
+import net.george.maths.api.value.symbol.SymbolValue;
 import org.jetbrains.annotations.NotNull;
 
 import java.math.BigInteger;
 import java.util.Objects;
+import java.util.OptionalInt;
 
 public class FactorialExpression implements AlgebraicCalculation, UnsupportedInEquation {
     private final IntegerValue value;
@@ -51,6 +55,11 @@ public class FactorialExpression implements AlgebraicCalculation, UnsupportedInE
     }
 
     @Override
+    public boolean isConstant() {
+        return true;
+    }
+
+    @Override
     @NotNull
     public Expression negate() {
         return MultiplyExpression.of(MathValue.NEGATIVE_ONE, this);
@@ -65,6 +74,18 @@ public class FactorialExpression implements AlgebraicCalculation, UnsupportedInE
     @Override
     public boolean containsAlgebra() {
         return false;
+    }
+
+    @Override
+    @NotNull
+    public OptionalInt getHighestDegree() {
+        return OptionalInt.of(0);
+    }
+
+    @Override
+    @NotNull
+    public ObjectSet<SymbolValue> getVariables() {
+        return ObjectSets.emptySet();
     }
 
     @Override

@@ -8,6 +8,7 @@ import net.george.maths.api.calculation.operator.Operators;
 import net.george.maths.api.sign.Sign;
 import net.george.maths.api.sign.SignEvaluator;
 import net.george.maths.api.utils.ExpressionComparator;
+import net.george.maths.api.utils.PowerPair;
 import net.george.maths.api.utils.SimplificationUtils;
 import net.george.maths.api.value.IntegerValue;
 import net.george.maths.api.value.symbol.SymbolValue;
@@ -16,15 +17,43 @@ import org.jetbrains.annotations.UnmodifiableView;
 
 import java.util.*;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
-public final class MultiplyExpression implements DelegatedCalculation<MultiplyExpression, BinaryEvaluator<MultiplyExpression>> {
+@SuppressWarnings("OptionalUsedAsFieldOrParameterType")
+public final class MultiplyExpression implements DelegatedCalculation<MultiplyExpression, BinaryEvaluator<MultiplyExpression>>, Monomial {
     private final ObjectImmutableList<Expression> terms;
+    private final Optional<MathValue<?>> coefficient;
+    private final Optional<ObjectSet<PowerPair>> powers;
 
     private MultiplyExpression(@NotNull List<Expression> terms) {
         if (terms.size() <= 1) {
             throw new IllegalArgumentException("The size of terms should be bigger than 1");
         }
         this.terms = new ObjectImmutableList<>(terms);
+        if (this.terms.stream().allMatch(Monomial.class::isInstance)) {
+            ObjectList<Monomial> monomials = this.terms.stream()
+                    .map(Monomial.class::cast)
+                    .collect(Collectors.toCollection(ObjectArrayList::new));
+            if (monomials.stream().allMatch(Monomial::isMonomialized)) {
+                this.coefficient = Optional.of(Operators.multiply(monomials.stream()
+                        .map(monomial -> monomial.getCoefficient().orElseThrow())
+                        .collect(Collectors.toCollection(ObjectArrayList::new))));
+                Object2IntOpenHashMap<SymbolValue> result = new Object2IntOpenHashMap<>();
+                monomials.stream()
+                        .flatMap(monomial -> monomial.getPowers().orElseThrow().stream())
+                        .forEach(pair -> result.mergeInt(pair.getBase(), pair.getExponent(), Math::addExact));
+                this.powers = Optional.of(result.object2IntEntrySet().stream()
+                        .filter(entry -> entry.getIntValue() != 0)
+                        .map(entry -> PowerPair.of(entry.getKey(), entry.getIntValue()))
+                        .collect(Collectors.toCollection(ObjectArraySet::new)));
+            } else {
+                this.coefficient = Optional.empty();
+                this.powers = Optional.empty();
+            }
+        } else {
+            this.coefficient = Optional.empty();
+            this.powers = Optional.empty();
+        }
     }
 
     @NotNull
@@ -111,16 +140,11 @@ public final class MultiplyExpression implements DelegatedCalculation<MultiplyEx
                     coefficient = Operators.multiply(coefficient, addition.evaluate(Context.create()));
                 }
             } else if (term instanceof MultiplyExpression multiply) {
-                Expression simplified = multiply.simplify();
-                if (simplified instanceof Monomial monomial) {
-                    if (monomial.isMonomialized()) {
-                        coefficient = Operators.multiply(coefficient, monomial.getCoefficient().orElseThrow());
-                        monomial.getPowers().orElseThrow().forEach(pair -> powers.merge(pair.getBase(), pair.getExponent(), Math::addExact));
-                    } else {
-                        unresolvable.add(simplified);
-                    }
+                if (multiply.isMonomialized()) {
+                    coefficient = Operators.multiply(coefficient, multiply.getCoefficient().orElseThrow());
+                    multiply.getPowers().orElseThrow().forEach(pair -> powers.merge(pair.getBase(), pair.getExponent(), Math::addExact));
                 } else {
-                    unresolvable.add(simplified);
+                    unresolvable.add(multiply);
                 }
             } else if (term instanceof Monomial monomial) {
                 if (monomial.isMonomialized()) {
@@ -231,6 +255,11 @@ public final class MultiplyExpression implements DelegatedCalculation<MultiplyEx
     }
 
     @Override
+    public boolean isConstant() {
+        return this.terms.stream().allMatch(Expression::isConstant);
+    }
+
+    @Override
     @NotNull
     public Sign getSign() {
         Sign result = Sign.POSITIVE;
@@ -264,8 +293,53 @@ public final class MultiplyExpression implements DelegatedCalculation<MultiplyEx
     }
 
     @Override
+    @NotNull
+    public Expression getDenominatorProduct() {
+        return of(
+                this.terms.stream().map(Expression::getDenominatorProduct).collect(Collectors.toCollection(ObjectArrayList::of))
+        ).evaluate(Context.create());
+    }
+
+    @Override
     public boolean containsAlgebra() {
-        return this.terms.stream().anyMatch(AlgebraContainer::isOf);
+        return this.terms.stream().anyMatch(VariableExpression::containsAlgebra);
+    }
+
+    @Override
+    @NotNull
+    public OptionalInt getHighestDegree() {
+        return this.terms.stream()
+                .filter(VariableExpression.class::isInstance)
+                .map(VariableExpression.class::cast)
+                .map(VariableExpression::getHighestDegree)
+                .reduce(OptionalInt.of(0), (a, b) ->
+                        a.isPresent() && b.isPresent()
+                                ? OptionalInt.of(Math.max(a.getAsInt(), b.getAsInt()))
+                                : OptionalInt.empty()
+                );
+    }
+
+    @Override
+    @NotNull
+    public ObjectSet<SymbolValue> getVariables() {
+        return new ObjectOpenHashSet<>(this.terms.stream()
+                .filter(VariableExpression.class::isInstance)
+                .map(VariableExpression.class::cast)
+                .map(VariableExpression::getVariables)
+                .flatMap(Collection::stream)
+                .toArray(SymbolValue[]::new));
+    }
+
+    @Override
+    @NotNull
+    public Optional<MathValue<?>> getCoefficient() {
+        return this.coefficient;
+    }
+
+    @Override
+    @NotNull
+    public Optional<ObjectSet<PowerPair>> getPowers() {
+        return this.powers;
     }
 
     @UnmodifiableView

@@ -1,17 +1,19 @@
 package net.george.maths.api.value.symbol;
 
+import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
 import net.george.maths.api.*;
 import net.george.maths.api.basic.Expression;
 import net.george.maths.api.basic.Monomial;
-import net.george.maths.api.calculation.MultiplyExpression;
+import net.george.maths.api.basic.MonomialExpression;
 import net.george.maths.api.sign.Sign;
 import net.george.maths.api.utils.PowerPair;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 @SuppressWarnings("unused")
 public final class SymbolValue extends AbstractSymbolValue implements Monomial {
@@ -28,6 +30,7 @@ public final class SymbolValue extends AbstractSymbolValue implements Monomial {
     private final ObjectSet<PowerPair> powerSet;
 
     private SymbolValue(@NotNull String name) {
+        Preconditions.checkArgument(!name.isBlank());
         this.name = name;
         this.powerSet = ObjectSets.singleton(PowerPair.of(this));
     }
@@ -61,6 +64,11 @@ public final class SymbolValue extends AbstractSymbolValue implements Monomial {
     }
 
     @Override
+    public boolean isConstant() {
+        return false;
+    }
+
+    @Override
     @NotNull
     public Sign getSign() {
         return Sign.UNKNOWN;
@@ -69,7 +77,19 @@ public final class SymbolValue extends AbstractSymbolValue implements Monomial {
     @Override
     @NotNull
     public Expression negate() {
-        return MultiplyExpression.of(MathValue.NEGATIVE_ONE, this);
+        return MonomialExpression.of(MathValue.NEGATIVE_ONE, PowerPair.of(this));
+    }
+
+    @Override
+    @NotNull
+    public OptionalInt getHighestDegree() {
+        return OptionalInt.of(1);
+    }
+
+    @Override
+    @NotNull
+    public ObjectSet<SymbolValue> getVariables() {
+        return ObjectSet.of(this);
     }
 
     @Override

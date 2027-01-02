@@ -1,12 +1,12 @@
 package net.george.maths.api.equation;
 
-import net.george.maths.api.ArithmeticExpression;
+import net.george.maths.api.basic.Expression;
 import net.george.maths.api.feature.UnsupportedInEquation;
 import org.jetbrains.annotations.NotNull;
 
 public interface Equation {
     @NotNull
-    static Equation of(@NotNull ArithmeticExpression left, @NotNull ArithmeticExpression right) {
+    static Equation of(@NotNull Expression left, @NotNull Expression right) {
         if (left instanceof UnsupportedInEquation) {
             throw UnsupportedInEquation.EXCEPTION.apply(left.toString());
         }
@@ -15,12 +15,14 @@ public interface Equation {
         }
         return new Equation() {
             @Override
-            public ArithmeticExpression getLeft() {
+            @NotNull
+            public Expression getLeft() {
                 return left;
             }
 
             @Override
-            public ArithmeticExpression getRight() {
+            @NotNull
+            public Expression getRight() {
                 return right;
             }
 
@@ -42,13 +44,18 @@ public interface Equation {
     }
 
     @NotNull
-    ArithmeticExpression getLeft();
+    Expression getLeft();
 
     @NotNull
-    ArithmeticExpression getRight();
+    Expression getRight();
 
     @NotNull
     default SimplestEquation simplify() {
-        return new SimplestEquation(this.getLeft(), this.getRight());
+        return new SimplestEquation(this.getLeft(), this.getRight(), false);
+    }
+
+    @NotNull
+    default EquationSolution solve() {
+        return this.simplify().solve();
     }
 }

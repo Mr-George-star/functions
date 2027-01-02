@@ -49,7 +49,7 @@ public class ExpressionComparator implements Comparator<Expression> {
         if (left instanceof MathValue<?> a && right instanceof MathValue<?> b) {
             return a.compareTo(Context.create(), b).toComparable();
         }
-        if (left instanceof Monomial a && right instanceof Monomial b) {
+        if (left instanceof Monomial a && right instanceof Monomial b && a.isMonomialized() && b.isMonomialized()) {
             return compareMonomials(a, b);
         }
         if (left instanceof MultiplyExpression a && right instanceof MultiplyExpression b) {

@@ -12,11 +12,13 @@ import net.george.maths.api.sign.SignEvaluator;
 import net.george.maths.api.utils.ExpressionComparator;
 import net.george.maths.api.utils.PowerPair;
 import net.george.maths.api.utils.SimplificationUtils;
+import net.george.maths.api.value.symbol.SymbolValue;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnmodifiableView;
 
 import java.util.*;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 public final class AddExpression implements DelegatedCalculation<AddExpression, BinaryEvaluator<AddExpression>> {
     private final ObjectImmutableList<Expression> terms;
@@ -125,6 +127,11 @@ public final class AddExpression implements DelegatedCalculation<AddExpression, 
     }
 
     @Override
+    public boolean isConstant() {
+        return this.terms.stream().allMatch(Expression::isConstant);
+    }
+
+    @Override
     @NotNull
     public Sign getSign() {
         Sign result = Sign.ZERO;
@@ -147,8 +154,41 @@ public final class AddExpression implements DelegatedCalculation<AddExpression, 
     }
 
     @Override
+    @NotNull
+    public Expression getDenominatorProduct() {
+        return MultiplyExpression.of(
+                this.terms.stream().map(Expression::getDenominatorProduct).collect(Collectors.toCollection(ObjectArrayList::of))
+        ).evaluate(Context.create());
+    }
+
+    @Override
     public boolean containsAlgebra() {
-        return this.terms.stream().anyMatch(AlgebraContainer::isOf);
+        return this.terms.stream().anyMatch(VariableExpression::containsAlgebra);
+    }
+
+    @Override
+    @NotNull
+    public OptionalInt getHighestDegree() {
+        return this.terms.stream()
+                .filter(VariableExpression.class::isInstance)
+                .map(VariableExpression.class::cast)
+                .map(VariableExpression::getHighestDegree)
+                .reduce(OptionalInt.of(0), (a, b) ->
+                        a.isPresent() && b.isPresent()
+                                ? OptionalInt.of(Math.max(a.getAsInt(), b.getAsInt()))
+                                : OptionalInt.empty()
+                );
+    }
+
+    @Override
+    @NotNull
+    public ObjectSet<SymbolValue> getVariables() {
+        return new ObjectOpenHashSet<>(this.terms.stream()
+                .filter(VariableExpression.class::isInstance)
+                .map(VariableExpression.class::cast)
+                .map(VariableExpression::getVariables)
+                .flatMap(Collection::stream)
+                .toArray(SymbolValue[]::new));
     }
 
     @UnmodifiableView

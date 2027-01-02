@@ -1,7 +1,9 @@
 package net.george.maths.api.calculation;
 
+import it.unimi.dsi.fastutil.objects.ObjectSet;
+import it.unimi.dsi.fastutil.objects.ObjectSets;
 import net.george.maths.api.DelegatedCalculation;
-import net.george.maths.api.AlgebraContainer;
+import net.george.maths.api.VariableExpression;
 import net.george.maths.api.Context;
 import net.george.maths.api.MathValue;
 import net.george.maths.api.basic.Expression;
@@ -13,11 +15,13 @@ import net.george.maths.api.sign.Sign;
 import net.george.maths.api.value.IntegerValue;
 import net.george.maths.api.value.symbol.AbstractSymbolValue;
 import net.george.maths.api.value.symbol.SetSymbolValue;
+import net.george.maths.api.value.symbol.SymbolValue;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
@@ -80,6 +84,11 @@ public abstract class IteratedOperationExpression<T extends DelegatedCalculation
     }
 
     @Override
+    public boolean isConstant() {
+        return this.expression.isConstant();
+    }
+
+    @Override
     @NotNull
     public Expression negate() {
         return MultiplyExpression.of(MathValue.NEGATIVE_ONE, this);
@@ -93,10 +102,28 @@ public abstract class IteratedOperationExpression<T extends DelegatedCalculation
 
     @Override
     public boolean containsAlgebra() {
-        if (this.expression instanceof AlgebraContainer container) {
-            return container.containsAlgebra();
+        if (this.expression instanceof VariableExpression variableExpression) {
+            return variableExpression.containsAlgebra();
         }
         return false;
+    }
+
+    @Override
+    @NotNull
+    public OptionalInt getHighestDegree() {
+        if (this.expression instanceof VariableExpression variableExpression) {
+            return variableExpression.getHighestDegree();
+        }
+        return OptionalInt.of(0);
+    }
+
+    @Override
+    @NotNull
+    public ObjectSet<SymbolValue> getVariables() {
+        if (this.expression instanceof VariableExpression variableExpression) {
+            return variableExpression.getVariables();
+        }
+        return ObjectSets.emptySet();
     }
 
     @Override

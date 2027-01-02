@@ -1,17 +1,22 @@
 package net.george.maths.api;
 
+import it.unimi.dsi.fastutil.objects.ObjectSet;
+import it.unimi.dsi.fastutil.objects.ObjectSets;
 import net.george.maths.api.basic.Expression;
 import net.george.maths.api.basic.InfinityExpression;
+import net.george.maths.api.basic.Monomial;
 import net.george.maths.api.utils.ComparisonResult;
 import net.george.maths.api.utils.Fraction;
+import net.george.maths.api.utils.PowerPair;
 import net.george.maths.api.value.IntegerValue;
 import net.george.maths.api.value.NaturalValue;
 import net.george.maths.api.value.RationalValue;
 import org.jetbrains.annotations.NotNull;
 
 import java.math.BigInteger;
+import java.util.Optional;
 
-public interface MathValue<T> extends Expression {
+public interface MathValue<T> extends Expression, Monomial {
     MathValue<BigInteger> ZERO = NaturalValue.of(BigInteger.ZERO);
     MathValue<BigInteger> ONE = NaturalValue.of(BigInteger.ONE);
     MathValue<BigInteger> NEGATIVE_ONE = IntegerValue.of(-1);
@@ -59,6 +64,11 @@ public interface MathValue<T> extends Expression {
     }
 
     @Override
+    default boolean isConstant() {
+        return true;
+    }
+
+    @Override
     @NotNull
     default Expression reciprocal() {
         return wrap(this.getFraction().reciprocal());
@@ -89,5 +99,17 @@ public interface MathValue<T> extends Expression {
             return ComparisonResult.UNKNOWN;
         }
         return this.compareTo(context, evaluated);
+    }
+
+    @Override
+    @NotNull
+    default Optional<MathValue<?>> getCoefficient() {
+        return Optional.of(this);
+    }
+
+    @Override
+    @NotNull
+    default Optional<ObjectSet<PowerPair>> getPowers() {
+        return Optional.of(ObjectSets.emptySet());
     }
 }

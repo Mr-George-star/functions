@@ -125,6 +125,11 @@ public class DeterminantExpression extends AbstractMatrixExpression<DeterminantE
     }
 
     @Override
+    public boolean isConstant() {
+        return Arrays.stream(this.entries).allMatch(row -> Arrays.stream(row).allMatch(Expression::isConstant));
+    }
+
+    @Override
     @NotNull
     public Sign getSign() {
         return Sign.UNKNOWN;

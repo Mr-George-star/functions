@@ -24,6 +24,7 @@ import java.math.BigInteger;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.concurrent.atomic.AtomicReference;
 
 @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
@@ -152,10 +153,10 @@ public class PowerExpression implements DelegatedCalculation<PowerExpression, Ev
         }
         if (simplifiedBase instanceof PowerExpression pow) {
             if (pow.exponent instanceof MathValue<?> bEx && simplifiedExponent instanceof MathValue<?> ex) {
-                if (pow.base instanceof AlgebraContainer container) {
+                if (pow.base instanceof VariableExpression expression) {
                     Fraction bExF = bEx.getFraction();
                     Fraction exF = ex.getFraction();
-                    if (container.containsAlgebra() && bExF.getDenominator().equals(BigInteger.ONE) &&
+                    if (expression.containsAlgebra() && bExF.getDenominator().equals(BigInteger.ONE) &&
                             exF.getNumerator().equals(BigInteger.ONE) && bExF.getNumerator().equals(exF.getDenominator())) {
                         if (exF.getDenominator().testBit(0)) {
                             return pow.base;
@@ -207,6 +208,11 @@ public class PowerExpression implements DelegatedCalculation<PowerExpression, Ev
     }
 
     @Override
+    public boolean isConstant() {
+        return this.base.isConstant() && this.exponent.isConstant();
+    }
+
+    @Override
     @NotNull
     public Sign getSign() {
         return SignEvaluator.power(this.base, this.exponent);
@@ -220,7 +226,27 @@ public class PowerExpression implements DelegatedCalculation<PowerExpression, Ev
 
     @Override
     public boolean containsAlgebra() {
-        return this.base instanceof AlgebraContainer || this.exponent instanceof AlgebraContainer;
+        return this.base instanceof VariableExpression || this.exponent instanceof VariableExpression;
+    }
+
+    @Override
+    @NotNull
+    public OptionalInt getHighestDegree() {
+        if (this.exponent instanceof IntegerValue integer) {
+            return OptionalInt.of(integer.getValue().intValue());
+        } else {
+            return OptionalInt.empty();
+        }
+    }
+
+    @Override
+    @NotNull
+    public ObjectSet<SymbolValue> getVariables() {
+        if (this.base instanceof VariableExpression variableExpression) {
+            return variableExpression.getVariables();
+        } else {
+            return ObjectSets.emptySet();
+        }
     }
 
     @Override

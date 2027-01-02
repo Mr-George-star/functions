@@ -31,6 +31,8 @@ public interface ArithmeticExpression {
     @NotNull
     ArithmeticExpression expand();
 
+    boolean isConstant();
+
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     boolean isComparable();
 

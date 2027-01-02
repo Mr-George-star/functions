@@ -21,6 +21,10 @@ public class Context {
         return this.symbols.containsKey(key);
     }
 
+    public boolean isEmpty() {
+        return this.symbols.isEmpty();
+    }
+
     @NotNull
     public Context set(@NotNull SymbolValue key, @NotNull Expression value) {
         if (this.contains(key)) {

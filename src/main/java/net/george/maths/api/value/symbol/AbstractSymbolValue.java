@@ -1,10 +1,10 @@
 package net.george.maths.api.value.symbol;
 
-import net.george.maths.api.AlgebraContainer;
+import net.george.maths.api.VariableExpression;
 import net.george.maths.api.basic.Expression;
 import org.jetbrains.annotations.NotNull;
 
-public abstract sealed class AbstractSymbolValue implements Expression, AlgebraContainer permits SetSymbolValue, SymbolValue {
+public abstract sealed class AbstractSymbolValue implements Expression, VariableExpression permits SetSymbolValue, SymbolValue {
     @Override
     @NotNull
     public Expression simplify() {
